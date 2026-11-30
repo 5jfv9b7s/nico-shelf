@@ -413,6 +413,127 @@ export function analysisCsv(result) {
         JSON.stringify(r.ids),
       ]),
     );
+  } else if (result.method === 'clusters' && result.clusterMethod === 'gmm') {
+    const k = result.groups.length,
+      names = result.groups.map((g) => '群' + (g.group + 1));
+    lines.push(
+      ['方法', 'EM（混合ガウスモデル）'],
+      ['共分散', result.options.gmmCovariance],
+      ['グループ数', k],
+      ['標準化', '標本平均0・標本標準偏差1。全項目がそろう曲だけ使用'],
+      ['分散の正則化', result.options.gmmRegularization],
+      ['初期化回数', result.options.gmmStarts],
+      ['初期シード', 517],
+      ['採用した初期化', result.selectedStart],
+      ['最大反復', result.options.gmmIterations],
+      ['反復', result.iterations],
+      ['収束', result.converged ? 'はい' : 'いいえ'],
+      ['対数尤度', result.logLikelihood],
+      ['1曲あたり対数尤度', result.average],
+      ['パラメータ数', result.parameters],
+      ['BIC', result.bic],
+      ['AIC', result.aic],
+      ['k比較', result.options.gmmCompare ? '1〜' + result.comparisonMaximum : '表示中のkのみ'],
+      [
+        'k比較の計算状態',
+        result.comparisonComplete
+          ? '範囲の計算完了（各行のエラー・収束も確認）'
+          : '計算量上限・部分結果',
+      ],
+      ...result.warnings.map((w) => ['注意', w]),
+      [],
+      [
+        '群',
+        '最大所属確率による割当曲数',
+        '混合の重み',
+        '有効曲数（責務の合計）',
+        ...result.keys.map(label),
+      ],
+      ...result.groups.map((g) => [
+        g.group + 1,
+        g.count,
+        g.weight,
+        g.effective,
+        ...g.profile.map((p) => p.z),
+      ]),
+      [],
+      ['群', '成分内の最小分散方向（共分散の最小固有値）'],
+      ...result.minimumVariances.map((v, g) => [g + 1, v]),
+      [],
+      ['群', '項目1', '項目2', '標準化尺度の共分散（正則化込み）'],
+      ...result.groups.flatMap((g) =>
+        result.keys.flatMap((key, i) =>
+          result.keys
+            .slice(i)
+            .map((other, j) => [
+              g.group + 1,
+              label(key),
+              label(other),
+              result.options.gmmCovariance === 'diag'
+                ? j === 0
+                  ? result.covariances[g.group][i]
+                  : 0
+                : result.covariances[g.group][i][i + j],
+            ]),
+        ),
+      ),
+      [],
+      ['項目', '変換後の平均', '変換後の標本標準偏差'],
+      ...result.keys.map((key, j) => [label(key), result.means[j], result.scales[j]]),
+      [],
+      [
+        '動画ID',
+        'タイトル',
+        '最大の群',
+        ...names.map((name) => name + ' 所属確率（モデル内の責務）'),
+        '最大所属確率',
+        '2番目に大きい所属確率との差',
+        '正規化エントロピー',
+        '標準化尺度の対数密度',
+        '表示用PC1',
+        '表示用PC2',
+      ],
+      ...result.points.map((p) => [
+        p.id,
+        p.title,
+        p.group + 1,
+        ...p.probabilities,
+        p.maximum,
+        p.margin,
+        p.entropy,
+        p.logDensity,
+        p.x,
+        p.y,
+      ]),
+      [],
+      ['k', 'BIC', 'AIC', '対数尤度', 'パラメータ数', '収束', '初期化失敗回数', 'エラー'],
+      ...result.comparison.map((c) => [
+        c.k,
+        c.bic ?? '',
+        c.aic ?? '',
+        c.logLikelihood ?? '',
+        c.parameters ?? '',
+        c.error ? '計算失敗' : c.converged ? 'はい' : 'いいえ',
+        c.failedStarts ?? '',
+        c.error ?? '',
+      ]),
+      [],
+      ['初期化', '1曲あたり対数尤度', '反復', '収束', 'エラー'],
+      ...result.attempts.map((a) => [
+        a.start,
+        a.average ?? '',
+        a.iterations ?? '',
+        a.error ? '計算失敗' : a.converged ? 'はい' : 'いいえ',
+        a.error ?? '',
+      ]),
+      [],
+      ['採用モデルの更新回数（0=初期値）', '1曲あたり対数尤度'],
+      ...result.history.map((v, i) => [i, v]),
+      [
+        '注意',
+        '所属確率は選んだ数値と推定モデル内の責務。実際のジャンルや分類が正しい確率ではない。BIC/AICは同じ曲・項目・変換・共分散設定で比較する',
+      ],
+    );
   } else {
     lines.push(
       ['方法', result.clusterMethod],

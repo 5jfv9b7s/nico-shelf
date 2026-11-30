@@ -4,6 +4,7 @@ import { ruleControls } from './analysis-rules.js';
 import { treeControls, treeFeatureBlocked, treeResult } from './analysis-tree.js';
 import { logisticControls, logisticResult } from './analysis-logistic.js';
 import { factorControls, factorResult } from './analysis-factor.js';
+import { gmmControls, gmmResult } from './analysis-gmm.js';
 import { ANALYSIS_METHODS, METRICS, metricLabel } from '../app/analytics/data.js';
 import { number, percent, pointChart, dendrogram, GROUP_COLORS } from './analysis-charts.js';
 
@@ -122,15 +123,20 @@ function controls(state, rows) {
         [
           ['kmeans', 'k-means'],
           ['hierarchical', '階層型（平均連結法）'],
+          ['gmm', 'EM（混合ガウスモデル）'],
         ],
         a.clusterMethod,
       ) +
       select(
         'k',
         'グループ数',
-        Array.from({ length: 7 }, (_, i) => [i + 2, String(i + 2)]),
+        Array.from({ length: a.clusterMethod === 'gmm' ? 8 : 7 }, (_, i) => {
+          const k = i + (a.clusterMethod === 'gmm' ? 1 : 2);
+          return [k, String(k)];
+        }),
         a.k,
       );
+  if (a.method === 'clusters' && a.clusterMethod === 'gmm') fields += gmmControls(a, select);
   if (a.method === 'rules') fields += ruleControls(state, rows, select);
   if (a.method === 'tree') fields += treeControls(state, rows, select);
   if (a.method === 'logistic') fields += logisticControls(state, rows, select);
@@ -635,7 +641,11 @@ export function renderAnalysis({ state, rows, hero }) {
     if (r.method === 'pca') result += pcaResult(r);
     if (r.method === 'factor') result += factorResult(r, { panel, table });
     if (r.method === 'rules') result += rulesResult(r);
-    if (r.method === 'clusters') result += clusterResult(r, a.selection);
+    if (r.method === 'clusters')
+      result +=
+        r.clusterMethod === 'gmm'
+          ? gmmResult(r, { panel, table }, a.selection)
+          : clusterResult(r, a.selection);
     if (r.method === 'tree')
       result += treeResult(r, { panel, table }, a.treeExpansion, a.selection);
     if (r.method === 'logistic') result += logisticResult(r, { panel, table }, a.selection);

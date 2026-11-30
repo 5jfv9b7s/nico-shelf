@@ -4525,3 +4525,25 @@ button.scatter-legend-entry:focus-visible {
   background: #75dcd1;
   border-radius: inherit;
 }
+
+.gmm-probability-bar {
+  display: flex;
+  min-width: 210px;
+  height: 16px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #0d192b;
+}
+.gmm-probability-bar > i {
+  display: block;
+  height: 100%;
+}
+.gmm-probability-label {
+  display: block;
+  margin-top: 7px;
+  white-space: normal;
+  max-width: 430px;
+  color: #b8c9dd;
+  line-height: 1.65;
+  font-size: 0.8rem;
+}

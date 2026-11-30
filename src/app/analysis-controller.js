@@ -211,12 +211,16 @@ export function createAnalysisController({
           ? { type: 'group', index: Number(button.dataset.analysisGroup) }
           : { type: 'rule', index: Number(button.dataset.analysisRule) };
       render();
-      if (state.analysis.result?.method === 'logistic') revealTreePanel('analysis-selection');
+      if (
+        state.analysis.result?.method === 'logistic' ||
+        state.analysis.result?.clusterMethod === 'gmm'
+      )
+        revealTreePanel('analysis-selection');
       return;
     }
     if (button.dataset.analysisK) {
       const k = Number(button.dataset.analysisK);
-      if (Number.isInteger(k) && k >= 2 && k <= 8) {
+      if (Number.isInteger(k) && k >= (state.analysis.clusterMethod === 'gmm' ? 1 : 2) && k <= 8) {
         state.analysis.k = k;
         return execute();
       }
@@ -279,6 +283,11 @@ export function createAnalysisController({
       'factorCount',
       'factorRotation',
       'factorIterations',
+      'gmmCovariance',
+      'gmmRegularization',
+      'gmmIterations',
+      'gmmStarts',
+      'gmmCompare',
     ];
     if (!allowed.includes(field)) return;
     synchronize();
@@ -319,6 +328,9 @@ export function createAnalysisController({
                 'logisticIterations',
                 'factorCount',
                 'factorIterations',
+                'gmmRegularization',
+                'gmmIterations',
+                'gmmStarts',
               ].includes(field)
             ? input.value.trim() === ''
               ? NaN
@@ -328,6 +340,8 @@ export function createAnalysisController({
                   ? 0.01
                   : 1)
             : input.value;
+    if (field === 'clusterMethod' && state.analysis.clusterMethod !== 'gmm' && state.analysis.k < 2)
+      state.analysis.k = 2;
     if (
       field === 'ruleFields' &&
       !state.analysis.ruleFields.includes(state.analysis.ruleConsequentField)
