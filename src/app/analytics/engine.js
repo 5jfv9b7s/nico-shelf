@@ -7,6 +7,7 @@ import { clusterAnalysis } from './clusters.js';
 import { decisionTreeAnalysis } from './decision-tree.js';
 import { logisticAnalysis } from './logistic-regression.js';
 import { factorAnalysis } from './factor-analysis.js';
+import { forestAnalysis } from './forest-analysis.js';
 import { svmAnalysis } from './svm-analysis.js';
 
 /** Pure dispatcher, also used by reference-data tests; no network or DB access. */
@@ -35,6 +36,7 @@ export function runAnalysis(rows, options) {
     tree: decisionTreeAnalysis,
     logistic: logisticAnalysis,
     svm: svmAnalysis,
+    forest: forestAnalysis,
   };
   const result = functions[options.method](source.rows, options);
   return {

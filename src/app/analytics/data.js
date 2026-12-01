@@ -14,6 +14,7 @@ export const ANALYSIS_METHODS = {
   rules: '相関ルール',
   clusters: 'クラスタリング',
   tree: '決定木',
+  forest: 'アンサンブル学習',
 };
 export const DEFAULT_FEATURES = ['views', 'comments', 'mylists'];
 export const COUNT_METRICS = new Set(['views', 'comments', 'mylists', 'likes']);
@@ -73,6 +74,11 @@ export function analysisDefaults() {
     svmC: 1,
     svmGamma: 'auto',
     svmIterations: 30000,
+    forestTrees: 30,
+    forestDepth: 5,
+    forestMinLeaf: 3,
+    forestFeatures: 'sqrt',
+    forestImportance: true,
     busy: false,
     result: null,
     error: '',

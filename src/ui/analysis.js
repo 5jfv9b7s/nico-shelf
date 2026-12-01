@@ -5,6 +5,7 @@ import { treeControls, treeFeatureBlocked, treeResult } from './analysis-tree.js
 import { logisticControls, logisticResult } from './analysis-logistic.js';
 import { factorControls, factorResult } from './analysis-factor.js';
 import { gmmControls, gmmResult } from './analysis-gmm.js';
+import { forestControls, forestResult } from './analysis-forest.js';
 import { svmControls, svmResult } from './analysis-svm.js';
 import { ANALYSIS_METHODS, METRICS, metricLabel } from '../app/analytics/data.js';
 import { number, percent, pointChart, dendrogram, GROUP_COLORS } from './analysis-charts.js';
@@ -73,6 +74,8 @@ const INTRO = {
   tree: '自分で選んだ分類対象を、どの特徴で分けられるか調べます。分岐図と、学習に使っていない曲での評価を表示します。',
   logistic:
     '選んだ分類条件に当てはまる確率を、複数の特徴から推定します。正則化した係数と、学習に使っていない曲での評価を表示します。',
+  forest:
+    'ランダムフォレストで複数の決定木の予測をまとめます。学習に使っていない曲での評価と、各項目を入れ替えた影響を調べます。',
   svm: '分類対象を分ける境界を学習します。判定値・サポートベクトルと、学習に使っていない曲での評価を確認できます。',
   clusters:
     '選択した数値項目を標準化し、特徴の近い曲をグループ化します。グループ番号に優劣はありません。',
@@ -144,7 +147,8 @@ function controls(state, rows) {
   if (a.method === 'logistic') fields += logisticControls(state, rows, select);
   if (a.method === 'factor') fields += factorControls(a, select);
   if (a.method === 'svm') fields += svmControls(state, rows, select);
-  const classifier = ['tree', 'logistic', 'svm'].includes(a.method);
+  if (a.method === 'forest') fields += forestControls(state, rows, select);
+  const classifier = ['tree', 'logistic', 'svm', 'forest'].includes(a.method);
   const featureControls = [
     'correlation',
     'multiple',
@@ -154,6 +158,7 @@ function controls(state, rows) {
     'tree',
     'logistic',
     'svm',
+    'forest',
   ].includes(a.method)
     ? '<fieldset class="analysis-features"><legend>' +
       (a.method === 'multiple'
@@ -179,18 +184,17 @@ function controls(state, rows) {
         .join('') +
       '</fieldset>'
     : '';
-  const toggle =
-    a.method === 'tree'
-      ? ''
-      : a.method === 'rules'
-        ? a.ruleMode === 'apriori'
-          ? ''
-          : '<label class="analysis-check"><input type="checkbox" data-analysis-field="ruleExtras"' +
-            (a.ruleExtras ? ' checked' : '') +
-            '/>作者・投稿者と保存済みタグも含める</label>'
-        : '<label class="analysis-check"><input type="checkbox" data-analysis-field="logCounts"' +
-          (a.logCounts ? ' checked' : '') +
-          '/>再生・コメント・マイリスト・いいね数を ln(1+件数) に変換する</label>';
+  const toggle = ['tree', 'forest'].includes(a.method)
+    ? ''
+    : a.method === 'rules'
+      ? a.ruleMode === 'apriori'
+        ? ''
+        : '<label class="analysis-check"><input type="checkbox" data-analysis-field="ruleExtras"' +
+          (a.ruleExtras ? ' checked' : '') +
+          '/>作者・投稿者と保存済みタグも含める</label>'
+      : '<label class="analysis-check"><input type="checkbox" data-analysis-field="logCounts"' +
+        (a.logCounts ? ' checked' : '') +
+        '/>再生・コメント・マイリスト・いいね数を ln(1+件数) に変換する</label>';
   return panel(
     '分析条件',
     '<p class="analysis-description">' +
@@ -635,7 +639,7 @@ export function renderAnalysis({ state, rows, hero }) {
         '曲を使用し、残り' +
         r.sampled +
         '曲は今回の分析に含めていません。全曲を使う場合はk-meansを選択してください。</p>';
-    if (!['tree', 'logistic', 'svm'].includes(r.method) && r.dropped?.length)
+    if (!['tree', 'logistic', 'svm', 'forest'].includes(r.method) && r.dropped?.length)
       result +=
         '<p class="analysis-warning">値が一定のため除外した項目：' +
         esc(r.dropped.map((key) => METRICS[key].label).join('・')) +
@@ -653,6 +657,7 @@ export function renderAnalysis({ state, rows, hero }) {
     if (r.method === 'tree')
       result += treeResult(r, { panel, table }, a.treeExpansion, a.selection);
     if (r.method === 'logistic') result += logisticResult(r, { panel, table }, a.selection);
+    if (r.method === 'forest') result += forestResult(r, { panel, table }, a.selection);
     if (r.method === 'svm') result += svmResult(r, { panel, table }, a.selection);
     result += selectedVideos(r, a.selection, rows);
   }

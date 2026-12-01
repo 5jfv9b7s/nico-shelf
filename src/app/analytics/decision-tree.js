@@ -40,7 +40,16 @@ export function fitDecisionTree(values, labels, config, budget = { scans: 0, lim
     };
     if (depth >= config.depth || indices.length < config.leaf * 2 || !node.impurity) return node;
     let best = null;
-    for (let feature = 0; feature < width; feature++) {
+    const candidates = Array.from({ length: width }, (_, i) => i);
+    if (config.random && config.maxFeatures < width)
+      for (let i = width - 1; i > 0; i--) {
+        const j = Math.floor(config.random() * (i + 1));
+        [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+      }
+    for (let candidate = 0; candidate < width; candidate++) {
+      // Forests try more columns only when the sampled columns cannot split this node.
+      if (candidate >= (config.maxFeatures ?? width) && best) break;
+      const feature = candidates[candidate];
       const ordered = [...indices].sort((a, b) => values[a][feature] - values[b][feature] || a - b);
       let leftPositive = 0;
       for (let split = 0; split < ordered.length - 1; split++) {

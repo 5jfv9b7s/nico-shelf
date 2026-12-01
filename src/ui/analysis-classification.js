@@ -122,7 +122,9 @@ export function classificationEvaluationPanel(r, { panel, table }) {
         ? '標準化・SVM学習'
         : r.method === 'logistic'
           ? '標準化・係数推定'
-          : '分岐・枝刈り') +
+          : r.method === 'forest'
+            ? '復元抽出・各木の学習'
+            : '分岐・枝刈り') +
       'を行っています。</p>' +
       '<div class="analysis-classification-metrics">' +
       metricCards

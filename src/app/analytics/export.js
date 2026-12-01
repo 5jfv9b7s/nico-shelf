@@ -1,4 +1,5 @@
 import { csvCell } from '../csv-export.js';
+import { forestCsvRows } from './forest-export.js';
 import { metricLabel, ANALYSIS_METHODS } from './data.js';
 
 export function analysisCsv(result) {
@@ -21,7 +22,7 @@ export function analysisCsv(result) {
     ],
     [
       '件数の対数変換',
-      result.method === 'tree'
+      ['tree', 'forest'].includes(result.method)
         ? 'なし（元の数値）'
         : result.method === 'rules'
           ? 'なし（元の数値を区間化）'
@@ -353,6 +354,8 @@ export function analysisCsv(result) {
         '正則化した関連を示す係数。因果効果・確率の倍率・重要度順位ではない。p値・信頼区間は未算出',
       ],
     );
+  } else if (result.method === 'forest') {
+    lines.push(...forestCsvRows(result));
   } else if (result.method === 'svm') {
     lines.push(
       ['分類対象', result.target.label],

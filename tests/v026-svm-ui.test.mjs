@@ -96,7 +96,7 @@ test('SVM controls and evaluated results escape data and distinguish same-name t
   ])
     assert.ok(html.includes(text), text);
   assert.doesNotMatch(html, /<script>|<同名>|<tag>|\bNaN\b|\bInfinity\b/);
-  assert.equal((html.match(/data-analysis-method=/g) || []).length, 10);
+  assert.equal((html.match(/data-analysis-method=/g) || []).length, 11);
   state.analysis.svmKernel = 'rbf';
   state.analysis.result = runAnalysis(buildLibraryRows(state.library), state.analysis);
   html = view.content();

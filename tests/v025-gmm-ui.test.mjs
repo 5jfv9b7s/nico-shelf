@@ -94,7 +94,7 @@ test('EM controls and result expose probabilities, charts, model selection and e
   ])
     assert.ok(html.includes(text), text);
   assert.doesNotMatch(html, /<同名>|<script>|\bNaN\b|\bInfinity\b/);
-  assert.equal((html.match(/data-analysis-method=/g) || []).length, 10);
+  assert.equal((html.match(/data-analysis-method=/g) || []).length, 11);
   state.analysis.k = 1;
   state.analysis.result = runAnalysis(buildLibraryRows(state.library), state.analysis);
   assert.match(view.content(), /k=1では全曲の所属確率が1/);
