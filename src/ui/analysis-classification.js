@@ -118,7 +118,11 @@ export function classificationEvaluationPanel(r, { panel, table }) {
       '分割交差検証で全' +
       r.n +
       '曲を1回ずつ評価しました。学習用の曲だけで欠損補完・分類項目の選択・' +
-      (r.method === 'svm' ? '標準化・SVM学習' : r.method === 'logistic' ? '標準化・係数推定' : '分岐・枝刈り') +
+      (r.method === 'svm'
+        ? '標準化・SVM学習'
+        : r.method === 'logistic'
+          ? '標準化・係数推定'
+          : '分岐・枝刈り') +
       'を行っています。</p>' +
       '<div class="analysis-classification-metrics">' +
       metricCards

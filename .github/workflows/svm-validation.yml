@@ -1,7 +1,5 @@
 name: SVM reference validation
 on:
-  push:
-    branches: [codex/svm-v0.26.0-20261201]
   pull_request:
     paths:
       - 'src/app/analytics/svm*.js'
