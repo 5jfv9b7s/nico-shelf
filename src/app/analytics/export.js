@@ -443,7 +443,15 @@ export function analysisCsv(result) {
         '符号付きマージン',
         ...result.features.map((f) => f.label + ' 標準化座標'),
       ],
-      ...result.support.map((s) => [s.id, s.title, s.actual, s.alpha, s.score, s.margin, ...s.values]),
+      ...result.support.map((s) => [
+        s.id,
+        s.title,
+        s.actual,
+        s.alpha,
+        s.score,
+        s.margin,
+        ...s.values,
+      ]),
       [],
       [
         '項目',

@@ -176,7 +176,10 @@ test('fold preprocessing fits medians, category vocabulary and scaling only on t
   const raw = transformTreeFeatures(training, fitted);
   const scaling = fitLogisticScaling(raw.values, fitted.features, o.logCounts);
   const values = scaleLogisticValues(raw.values, fitted.features, scaling, o.logCounts);
-  const model = fitSvm(values, training.map((r) => r.target));
+  const model = fitSvm(
+    values,
+    training.map((r) => r.target),
+  );
   const held = scaleLogisticValues(
     transformTreeFeatures(folds[0], fitted).values,
     fitted.features,
