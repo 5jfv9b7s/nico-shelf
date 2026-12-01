@@ -5,6 +5,7 @@ import { treeControls, treeFeatureBlocked, treeResult } from './analysis-tree.js
 import { logisticControls, logisticResult } from './analysis-logistic.js';
 import { factorControls, factorResult } from './analysis-factor.js';
 import { gmmControls, gmmResult } from './analysis-gmm.js';
+import { svmControls, svmResult } from './analysis-svm.js';
 import { ANALYSIS_METHODS, METRICS, metricLabel } from '../app/analytics/data.js';
 import { number, percent, pointChart, dendrogram, GROUP_COLORS } from './analysis-charts.js';
 
@@ -72,6 +73,7 @@ const INTRO = {
   tree: '自分で選んだ分類対象を、どの特徴で分けられるか調べます。分岐図と、学習に使っていない曲での評価を表示します。',
   logistic:
     '選んだ分類条件に当てはまる確率を、複数の特徴から推定します。正則化した係数と、学習に使っていない曲での評価を表示します。',
+  svm: '分類対象を分ける境界を学習します。判定値・サポートベクトルと、学習に使っていない曲での評価を確認できます。',
   clusters:
     '選択した数値項目を標準化し、特徴の近い曲をグループ化します。グループ番号に優劣はありません。',
 };
@@ -141,7 +143,8 @@ function controls(state, rows) {
   if (a.method === 'tree') fields += treeControls(state, rows, select);
   if (a.method === 'logistic') fields += logisticControls(state, rows, select);
   if (a.method === 'factor') fields += factorControls(a, select);
-  const classifier = ['tree', 'logistic'].includes(a.method);
+  if (a.method === 'svm') fields += svmControls(state, rows, select);
+  const classifier = ['tree', 'logistic', 'svm'].includes(a.method);
   const featureControls = [
     'correlation',
     'multiple',
@@ -150,6 +153,7 @@ function controls(state, rows) {
     'clusters',
     'tree',
     'logistic',
+    'svm',
   ].includes(a.method)
     ? '<fieldset class="analysis-features"><legend>' +
       (a.method === 'multiple'
@@ -631,7 +635,7 @@ export function renderAnalysis({ state, rows, hero }) {
         '曲を使用し、残り' +
         r.sampled +
         '曲は今回の分析に含めていません。全曲を使う場合はk-meansを選択してください。</p>';
-    if (!['tree', 'logistic'].includes(r.method) && r.dropped?.length)
+    if (!['tree', 'logistic', 'svm'].includes(r.method) && r.dropped?.length)
       result +=
         '<p class="analysis-warning">値が一定のため除外した項目：' +
         esc(r.dropped.map((key) => METRICS[key].label).join('・')) +
@@ -649,6 +653,7 @@ export function renderAnalysis({ state, rows, hero }) {
     if (r.method === 'tree')
       result += treeResult(r, { panel, table }, a.treeExpansion, a.selection);
     if (r.method === 'logistic') result += logisticResult(r, { panel, table }, a.selection);
+    if (r.method === 'svm') result += svmResult(r, { panel, table }, a.selection);
     result += selectedVideos(r, a.selection, rows);
   }
   return (

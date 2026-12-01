@@ -1,0 +1,50 @@
+name: SVM reference validation
+on:
+  push:
+    branches: [codex/svm-v0.26.0-20261201]
+  pull_request:
+    paths:
+      - 'src/app/analytics/svm*.js'
+      - 'src/ui/analysis-svm.js'
+      - 'tests/v026-svm*.mjs'
+      - 'tests/fixtures/*svm*'
+      - '.github/workflows/svm-validation.yml'
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --no-audit --no-fund
+      - run: python -m pip install numpy==2.2.6 scikit-learn==1.8.0
+      - run: python tests/fixtures/generate-svm-reference.py
+      - name: Format changed code for verification
+        run: npx --no-install prettier --write src/app/analytics/svm.js src/app/analytics/svm-analysis.js src/ui/analysis-svm.js src/app/analytics/data.js src/app/analytics/engine.js src/ui/analysis.js src/app/analysis-controller.js src/ui/analysis-classification.js src/app/analytics/export.js tests/v018-analytics-ui.test.mjs tests/v023-logistic-ui.test.mjs tests/v024-factor-ui.test.mjs tests/v025-gmm-ui.test.mjs package.json package-lock.json src/app/state.js tests/v026-svm.test.mjs tests/v026-svm-ui.test.mjs .prettierrc.json scripts/emit-svm-formatted.mjs tests/fixtures/svm-reference.json
+      - name: SVM tests and independent reference
+        run: node --test tests/v026-svm.test.mjs tests/v026-svm-ui.test.mjs
+      - run: npm run check:imports
+      - run: npm run build
+      - name: Prepare download ZIPs
+        env:
+          NICO_SVM_BASE_COMMIT: 42cba4d592348ff08178ce4c560267a980c96144
+        run: python scripts/package-svm-release.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nico_shelf_v0.26.0_files
+          path: _release/*.zip
+          retention-days: 14
+      - name: Capture formatted source and independent reference
+        if: always()
+        env:
+          NICO_SVM_FORMAT_PATHS: '["src/app/analytics/svm.js","src/app/analytics/svm-analysis.js","src/ui/analysis-svm.js","src/app/analytics/data.js","src/app/analytics/engine.js","src/ui/analysis.js","src/app/analysis-controller.js","src/ui/analysis-classification.js","src/app/analytics/export.js","tests/v018-analytics-ui.test.mjs","tests/v023-logistic-ui.test.mjs","tests/v024-factor-ui.test.mjs","tests/v025-gmm-ui.test.mjs","package.json","package-lock.json","src/app/state.js","tests/v026-svm.test.mjs","tests/v026-svm-ui.test.mjs",".prettierrc.json","scripts/emit-svm-formatted.mjs","tests/fixtures/svm-reference.json"]'
+        run: node scripts/emit-svm-formatted.mjs
