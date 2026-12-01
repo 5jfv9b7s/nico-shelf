@@ -99,7 +99,7 @@ test('factor controls preserve requested numeric defaults and expose distinct lo
   ])
     assert.ok(html.includes(text), text);
   assert.doesNotMatch(html, /<同名>|<script>|\bNaN\b|\bInfinity\b/);
-  assert.equal((html.match(/data-analysis-method=/g) || []).length, 9);
+  assert.equal((html.match(/data-analysis-method=/g) || []).length, 10);
   assert.ok(html.includes('主成分分析との違い'));
   assert.ok(html.includes('is-strong'));
   state.analysis.factorCount = 1;

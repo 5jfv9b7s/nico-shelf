@@ -212,7 +212,7 @@ export function createAnalysisController({
           : { type: 'rule', index: Number(button.dataset.analysisRule) };
       render();
       if (
-        state.analysis.result?.method === 'logistic' ||
+        ['logistic', 'svm'].includes(state.analysis.result?.method) ||
         state.analysis.result?.clusterMethod === 'gmm'
       )
         revealTreePanel('analysis-selection');
@@ -280,6 +280,10 @@ export function createAnalysisController({
       'logisticLambda',
       'logisticCutoff',
       'logisticIterations',
+      'svmKernel',
+      'svmC',
+      'svmGamma',
+      'svmIterations',
       'factorCount',
       'factorRotation',
       'factorIterations',
@@ -326,6 +330,8 @@ export function createAnalysisController({
                 'logisticLambda',
                 'logisticCutoff',
                 'logisticIterations',
+                'svmC',
+                'svmIterations',
                 'factorCount',
                 'factorIterations',
                 'gmmRegularization',
