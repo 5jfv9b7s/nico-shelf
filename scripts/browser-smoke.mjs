@@ -1,23 +1,15 @@
 import assert from 'node:assert/strict';
-import { mkdir, writeFile, readFile } from 'node:fs/promises';
-import { spawn } from 'node:child_process';
+import { mkdir, writeFile, readFile, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { build, preview } from 'vite';
 import { resolve } from 'node:path';
 
 const { chromium } = await import(process.env.NICO_PLAYWRIGHT_MODULE || 'playwright');
 const output = resolve(process.env.NICO_BROWSER_OUTPUT || '_browser-checks');
 await mkdir(output, { recursive: true });
-const server = spawn(
-  process.execPath,
-  ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', '4173', '--strictPort'],
-  { stdio: ['ignore', 'pipe', 'pipe'] },
-);
-let serverLog = '';
-server.stdout.on('data', (s) => {
-  serverLog += s;
-});
-server.stderr.on('data', (s) => {
-  serverLog += s;
-});
+const temporary = await mkdtemp(resolve(tmpdir(), 'nico-browser-'));
+const buildDirectory = resolve(temporary, 'dist');
+let server;
 const base = 'http://127.0.0.1:4173';
 let browser;
 const report = {
@@ -26,17 +18,22 @@ const report = {
   issues: [],
 };
 try {
-  let ready = false;
-  for (let i = 0; i < 100; i++) {
-    try {
-      if ((await fetch(base + '/tests/browser/analytics.html')).ok) {
-        ready = true;
-        break;
-      }
-    } catch {}
-    await new Promise((r) => setTimeout(r, 100));
-  }
-  assert.ok(ready, 'Vite did not start: ' + serverLog);
+  await build({
+    configFile: false,
+    logLevel: 'error',
+    build: {
+      outDir: buildDirectory,
+      emptyOutDir: true,
+      rollupOptions: { input: resolve('tests/browser/analytics.html') },
+    },
+  });
+  server = await preview({
+    configFile: false,
+    logLevel: 'error',
+    build: { outDir: buildDirectory },
+    preview: { host: '127.0.0.1', port: 4173, strictPort: true },
+  });
+  assert.equal((await fetch(base + '/tests/browser/analytics.html')).status, 200);
   browser = await chromium.launch({
     headless: true,
     channel: process.env.NICO_BROWSER_CHANNEL || undefined,
@@ -223,6 +220,8 @@ try {
 } finally {
   await writeFile(resolve(output, 'report.json'), JSON.stringify(report, null, 2) + '\n');
   await browser?.close();
-  server.kill('SIGTERM');
+  if (server)
+    await new Promise((done) => server.httpServer.close(done));
+  await rm(temporary, { recursive: true, force: true });
   console.log('NICO_BROWSER_CHECK=' + JSON.stringify(report));
 }

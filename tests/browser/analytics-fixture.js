@@ -44,16 +44,30 @@ const root = document.querySelector('#app');
 const trace = [];
 const view = createViewRenderer({ state, renderDialog: () => '' });
 function render() {
-  trace.push({ event: 'render', method: state.analysis.method, busy: state.analysis.busy, result: !!state.analysis.result, error: state.analysis.error });
+  trace.push({
+    event: 'render',
+    method: state.analysis.method,
+    busy: state.analysis.busy,
+    result: !!state.analysis.result,
+    error: state.analysis.error,
+  });
   root.innerHTML = view.shell();
 }
-root.addEventListener('click', (event) => {
-  const button = event.target.closest('button');
-  trace.push({ event: 'click', id: button?.id, method: button?.dataset.analysisMethod });
-}, true);
-root.addEventListener('change', (event) => {
-  trace.push({ event: 'change', field: event.target.dataset.analysisField });
-}, true);
+root.addEventListener(
+  'click',
+  (event) => {
+    const button = event.target.closest('button');
+    trace.push({ event: 'click', id: button?.id, method: button?.dataset.analysisMethod });
+  },
+  true,
+);
+root.addEventListener(
+  'change',
+  (event) => {
+    trace.push({ event: 'change', field: event.target.dataset.analysisField });
+  },
+  true,
+);
 const controller = createAnalysisController({ root, state, render });
 root.addEventListener('click', (event) => {
   const button = event.target.closest('button[data-view]');
