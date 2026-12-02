@@ -4548,7 +4548,6 @@ button.scatter-legend-entry:focus-visible {
   font-size: 0.8rem;
 }
 
-
 /* Explanatory steps are static; only result-group buttons look actionable. */
 .analysis-forest-steps {
   display: grid;

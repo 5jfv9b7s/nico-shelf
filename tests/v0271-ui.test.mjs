@@ -15,13 +15,18 @@ function fixture() {
       { id: 'm', name: '名前に番号なし' },
     ],
     videos: Array.from({ length: 40 }, (_, i) => ({
-      id: 'sm' + (i + 1), title: 'テスト曲' + i,
-      views: i * 100, comments: i % 7, mylists: i % 11,
+      id: 'sm' + (i + 1),
+      title: 'テスト曲' + i,
+      views: i * 100,
+      comments: i % 7,
+      mylists: i % 11,
       voices: ['初音ミク'],
     })),
     entries: Array.from({ length: 40 }, (_, i) => ({
-      playlist_id: i < 20 ? 'z' : 'a', video_id: 'sm' + (i + 1),
-      present: true, position: i + 1,
+      playlist_id: i < 20 ? 'z' : 'a',
+      video_id: 'sm' + (i + 1),
+      present: true,
+      position: i + 1,
     })),
     meta: [],
   };
@@ -41,7 +46,12 @@ test('dashboard comparison columns follow playlist display order, never numeric 
 test('forest explanation has static list styling while prediction groups expose pressed state', () => {
   const state = fixture();
   state.view = 'analysis';
-  Object.assign(state.analysis, { method: 'forest', treePlaylist: 'z', treeCategories: [], forestImportance: false });
+  Object.assign(state.analysis, {
+    method: 'forest',
+    treePlaylist: 'z',
+    treeCategories: [],
+    forestImportance: false,
+  });
   state.analysis.result = runAnalysis(buildLibraryRows(state.library), state.analysis);
   state.analysis.selection = { type: 'group', index: 1 };
   const html = createViewRenderer({ state, renderDialog: () => '' }).content();
