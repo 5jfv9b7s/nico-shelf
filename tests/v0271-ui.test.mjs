@@ -64,20 +64,27 @@ test('forest explanation has static list styling while prediction groups expose 
 });
 
 test('bin editing preserves the visible disclosure even before a queued toggle event', () => {
-  const state = fixture(), listeners = {};
+  const state = fixture(),
+    listeners = {};
   state.view = 'analysis';
   Object.assign(state.analysis, { method: 'rules', ruleMode: 'apriori', ruleBinsOpen: false });
   createAnalysisController({
     state,
     root: {
-      addEventListener: (type, listener) => { listeners[type] = listener; },
-      querySelector: (selector) => selector === '#analysis-rule-bins' ? { open: true } : null,
+      addEventListener: (type, listener) => {
+        listeners[type] = listener;
+      },
+      querySelector: (selector) => (selector === '#analysis-rule-bins' ? { open: true } : null),
     },
     render: () => {},
   });
-  listeners.change({ target: {
-    dataset: { analysisField: 'ruleViewBins' }, type: 'text', value: '5000,15000',
-  } });
+  listeners.change({
+    target: {
+      dataset: { analysisField: 'ruleViewBins' },
+      type: 'text',
+      value: '5000,15000',
+    },
+  });
   assert.equal(state.analysis.ruleViewBins, '5000,15000');
   assert.equal(state.analysis.ruleBinsOpen, true);
 });
