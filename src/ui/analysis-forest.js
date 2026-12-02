@@ -60,7 +60,7 @@ export function forestControls(state, rows, select) {
     classificationTargetControls(state, rows, select) +
     classificationSection('ランダムフォレストの設定', controls) +
     classificationCategoryControls(a) +
-    '<details class="analysis-help"><summary>機械学習の進め方を確認する</summary><p>① 分類したい条件と、調べる曲の範囲を選びます。② 学習用の曲でモデルを作り、学習から外した評価用の曲に当てます。交差検証では役割を交代し、各曲を1回評価します。③ 多数派の基準・混同行列と比較します。</p><p>木を増やしても必ず改善するとは限りません。同じ評価結果を見て設定を何度も調整すると、その評価用データにも合わせてしまいます。最終確認には、設定決定に使っていない別のデータが必要です。</p></details>'
+    '<details class="analysis-help analysis-rule-wide"><summary>機械学習の進め方を確認する</summary><p>① 分類したい条件と、調べる曲の範囲を選びます。② 学習用の曲でモデルを作り、学習から外した評価用の曲に当てます。交差検証では役割を交代し、各曲を1回評価します。③ 多数派の基準・混同行列と比較します。</p><p>木を増やしても必ず改善するとは限りません。同じ評価結果を見て設定を何度も調整すると、その評価用データにも合わせてしまいます。最終確認には、設定決定に使っていない別のデータが必要です。</p></details>'
   );
 }
 
@@ -70,9 +70,9 @@ export function forestResult(r, { panel, table }, selection) {
     .join('');
   const overview = panel(
     '複数の木で判定をまとめる',
-    '<ol class="analysis-group-grid"><li class="analysis-group"><strong>1. 学習曲を抽出</strong><small>元と同じ曲数を重複ありで抽出</small></li><li class="analysis-group"><strong>2. ' +
+    '<ol class="analysis-forest-steps"><li><strong>1. 学習曲を抽出</strong><small>元と同じ曲数を重複ありで抽出</small></li><li><strong>2. ' +
       r.model.trees.length +
-      '本の木を学習</strong><small>各分岐の候補も変えて木を作る</small></li><li class="analysis-group"><strong>3. 各木の割合を平均</strong><small>平均スコアが0.5を超えると対象</small></li></ol>' +
+      '本の木を学習</strong><small>各分岐の候補も変えて木を作る</small></li><li><strong>3. 各木の割合を平均</strong><small>平均スコアが0.5を超えると対象</small></li></ol>' +
       '<p class="analysis-description">スコアは各木の葉の対象割合の平均です。単純な多数決とは異なり、校正済みの確率や「好きになる確率」ではありません。同点は対象外です。</p>',
   );
   const groups = panel(
@@ -83,6 +83,8 @@ export function forestResult(r, { panel, table }, selection) {
           (g, i) =>
             '<button type="button" class="analysis-group' +
             (selection?.type === 'group' && selection.index === i ? ' is-active' : '') +
+            '" aria-pressed="' +
+            (selection?.type === 'group' && selection.index === i ? 'true' : 'false') +
             '" data-analysis-group="' +
             i +
             '"><strong>' +

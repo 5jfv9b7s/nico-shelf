@@ -1,0 +1,18 @@
+{
+  "source_commit": "a41ab09c0eb198bcccaf6f90d5022bdc4b0d97a0",
+  "base_commit": "13be5083b08c7169a1345529f688306800d25e3c",
+  "legal_policy": "UNRESOLVED_OPERATOR_POLICY; original legal test remains enabled",
+  "browser": "see browser-report/report.json",
+  "files": [
+    {
+      "filename": "nico_shelf_v0.27.1_full.zip",
+      "bytes": 1937454,
+      "sha256": "5d69ba4fb1371dcbfd4fa758f47eb98fb54a7485e21caf3c806340510f02bab7"
+    },
+    {
+      "filename": "nico_shelf_v0.27.1_update.zip",
+      "bytes": 92427,
+      "sha256": "e2af4b9d51e850c4810b29b28caddeb20d94157a7985fea4ec9ed63b5cd0663b"
+    }
+  ]
+}

@@ -25,6 +25,11 @@ export function createAnalysisController({
     state.analysis.busy = false;
   }
   function clear() {
+    // A native details toggle can still be queued when an input change renders.
+    // Snapshot the visible state before removing that DOM, for this owner/library only.
+    const bins = root.querySelector?.('#analysis-rule-bins');
+    if (bins && owner === state.user?.id && library === state.library)
+      state.analysis.ruleBinsOpen = bins.open;
     cancel();
     state.analysis.result = null;
     state.analysis.error = '';

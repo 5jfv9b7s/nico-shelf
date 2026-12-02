@@ -1,0 +1,600 @@
+{
+  "kind": "synthetic data; no authentication or production services",
+  "checks": [
+    {
+      "viewport": "desktop",
+      "check": "controls:correlation",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "bad": []
+    },
+    {
+      "viewport": "desktop",
+      "check": "controls:regression",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "bad": []
+    },
+    {
+      "viewport": "desktop",
+      "check": "controls:multiple",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "bad": []
+    },
+    {
+      "viewport": "desktop",
+      "check": "controls:logistic",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "bad": []
+    },
+    {
+      "viewport": "desktop",
+      "check": "controls:svm",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "bad": []
+    },
+    {
+      "viewport": "desktop",
+      "check": "controls:pca",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "bad": []
+    },
+    {
+      "viewport": "desktop",
+      "check": "controls:factor",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "bad": []
+    },
+    {
+      "viewport": "desktop",
+      "check": "controls:rules",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "bad": []
+    },
+    {
+      "viewport": "desktop",
+      "check": "controls:clusters",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "bad": []
+    },
+    {
+      "viewport": "desktop",
+      "check": "controls:tree",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "bad": []
+    },
+    {
+      "viewport": "desktop",
+      "check": "controls:forest",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "bad": []
+    },
+    {
+      "viewport": "desktop",
+      "check": "rules:bins-open",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "bad": []
+    },
+    {
+      "viewport": "desktop",
+      "check": "rule disclosure supports keyboard and editable bins",
+      "passed": true
+    },
+    {
+      "viewport": "desktop",
+      "check": "results:forest",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "bad": []
+    },
+    {
+      "viewport": "desktop",
+      "check": "results:tree",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "bad": []
+    },
+    {
+      "viewport": "desktop",
+      "check": "tree branch toggle works",
+      "passed": true
+    },
+    {
+      "viewport": "desktop",
+      "check": "results:svm",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "bad": []
+    },
+    {
+      "viewport": "desktop",
+      "check": "results:logistic",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "bad": []
+    },
+    {
+      "viewport": "desktop",
+      "check": "results:pca",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "bad": []
+    },
+    {
+      "viewport": "desktop",
+      "check": "results:factor",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "bad": []
+    },
+    {
+      "viewport": "desktop",
+      "check": "results:clusters",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "bad": []
+    },
+    {
+      "viewport": "desktop",
+      "check": "CSV, selection, invalid number, dashboard ordering and runtime errors",
+      "passed": true
+    },
+    {
+      "viewport": "tablet",
+      "check": "controls:correlation",
+      "width": 768,
+      "scrollWidth": 768,
+      "bad": []
+    },
+    {
+      "viewport": "tablet",
+      "check": "controls:regression",
+      "width": 768,
+      "scrollWidth": 768,
+      "bad": []
+    },
+    {
+      "viewport": "tablet",
+      "check": "controls:multiple",
+      "width": 768,
+      "scrollWidth": 768,
+      "bad": []
+    },
+    {
+      "viewport": "tablet",
+      "check": "controls:logistic",
+      "width": 768,
+      "scrollWidth": 768,
+      "bad": []
+    },
+    {
+      "viewport": "tablet",
+      "check": "controls:svm",
+      "width": 768,
+      "scrollWidth": 768,
+      "bad": []
+    },
+    {
+      "viewport": "tablet",
+      "check": "controls:pca",
+      "width": 768,
+      "scrollWidth": 768,
+      "bad": []
+    },
+    {
+      "viewport": "tablet",
+      "check": "controls:factor",
+      "width": 768,
+      "scrollWidth": 768,
+      "bad": []
+    },
+    {
+      "viewport": "tablet",
+      "check": "controls:rules",
+      "width": 768,
+      "scrollWidth": 768,
+      "bad": []
+    },
+    {
+      "viewport": "tablet",
+      "check": "controls:clusters",
+      "width": 768,
+      "scrollWidth": 768,
+      "bad": []
+    },
+    {
+      "viewport": "tablet",
+      "check": "controls:tree",
+      "width": 768,
+      "scrollWidth": 768,
+      "bad": []
+    },
+    {
+      "viewport": "tablet",
+      "check": "controls:forest",
+      "width": 768,
+      "scrollWidth": 768,
+      "bad": []
+    },
+    {
+      "viewport": "tablet",
+      "check": "rules:bins-open",
+      "width": 768,
+      "scrollWidth": 768,
+      "bad": []
+    },
+    {
+      "viewport": "tablet",
+      "check": "rule disclosure supports keyboard and editable bins",
+      "passed": true
+    },
+    {
+      "viewport": "tablet",
+      "check": "results:forest",
+      "width": 768,
+      "scrollWidth": 768,
+      "bad": []
+    },
+    {
+      "viewport": "tablet",
+      "check": "results:tree",
+      "width": 768,
+      "scrollWidth": 768,
+      "bad": []
+    },
+    {
+      "viewport": "tablet",
+      "check": "tree branch toggle works",
+      "passed": true
+    },
+    {
+      "viewport": "tablet",
+      "check": "results:svm",
+      "width": 768,
+      "scrollWidth": 768,
+      "bad": []
+    },
+    {
+      "viewport": "tablet",
+      "check": "results:logistic",
+      "width": 768,
+      "scrollWidth": 768,
+      "bad": []
+    },
+    {
+      "viewport": "tablet",
+      "check": "results:pca",
+      "width": 768,
+      "scrollWidth": 768,
+      "bad": []
+    },
+    {
+      "viewport": "tablet",
+      "check": "results:factor",
+      "width": 768,
+      "scrollWidth": 768,
+      "bad": []
+    },
+    {
+      "viewport": "tablet",
+      "check": "results:clusters",
+      "width": 768,
+      "scrollWidth": 768,
+      "bad": []
+    },
+    {
+      "viewport": "tablet",
+      "check": "CSV, selection, invalid number, dashboard ordering and runtime errors",
+      "passed": true
+    },
+    {
+      "viewport": "mobile",
+      "check": "controls:correlation",
+      "width": 390,
+      "scrollWidth": 390,
+      "bad": []
+    },
+    {
+      "viewport": "mobile",
+      "check": "controls:regression",
+      "width": 390,
+      "scrollWidth": 390,
+      "bad": []
+    },
+    {
+      "viewport": "mobile",
+      "check": "controls:multiple",
+      "width": 390,
+      "scrollWidth": 390,
+      "bad": []
+    },
+    {
+      "viewport": "mobile",
+      "check": "controls:logistic",
+      "width": 390,
+      "scrollWidth": 390,
+      "bad": []
+    },
+    {
+      "viewport": "mobile",
+      "check": "controls:svm",
+      "width": 390,
+      "scrollWidth": 390,
+      "bad": []
+    },
+    {
+      "viewport": "mobile",
+      "check": "controls:pca",
+      "width": 390,
+      "scrollWidth": 390,
+      "bad": []
+    },
+    {
+      "viewport": "mobile",
+      "check": "controls:factor",
+      "width": 390,
+      "scrollWidth": 390,
+      "bad": []
+    },
+    {
+      "viewport": "mobile",
+      "check": "controls:rules",
+      "width": 390,
+      "scrollWidth": 390,
+      "bad": []
+    },
+    {
+      "viewport": "mobile",
+      "check": "controls:clusters",
+      "width": 390,
+      "scrollWidth": 390,
+      "bad": []
+    },
+    {
+      "viewport": "mobile",
+      "check": "controls:tree",
+      "width": 390,
+      "scrollWidth": 390,
+      "bad": []
+    },
+    {
+      "viewport": "mobile",
+      "check": "controls:forest",
+      "width": 390,
+      "scrollWidth": 390,
+      "bad": []
+    },
+    {
+      "viewport": "mobile",
+      "check": "rules:bins-open",
+      "width": 390,
+      "scrollWidth": 390,
+      "bad": []
+    },
+    {
+      "viewport": "mobile",
+      "check": "rule disclosure supports keyboard and editable bins",
+      "passed": true
+    },
+    {
+      "viewport": "mobile",
+      "check": "results:forest",
+      "width": 390,
+      "scrollWidth": 390,
+      "bad": []
+    },
+    {
+      "viewport": "mobile",
+      "check": "results:tree",
+      "width": 390,
+      "scrollWidth": 390,
+      "bad": []
+    },
+    {
+      "viewport": "mobile",
+      "check": "tree branch toggle works",
+      "passed": true
+    },
+    {
+      "viewport": "mobile",
+      "check": "results:svm",
+      "width": 390,
+      "scrollWidth": 390,
+      "bad": []
+    },
+    {
+      "viewport": "mobile",
+      "check": "results:logistic",
+      "width": 390,
+      "scrollWidth": 390,
+      "bad": []
+    },
+    {
+      "viewport": "mobile",
+      "check": "results:pca",
+      "width": 390,
+      "scrollWidth": 390,
+      "bad": []
+    },
+    {
+      "viewport": "mobile",
+      "check": "results:factor",
+      "width": 390,
+      "scrollWidth": 390,
+      "bad": []
+    },
+    {
+      "viewport": "mobile",
+      "check": "results:clusters",
+      "width": 390,
+      "scrollWidth": 390,
+      "bad": []
+    },
+    {
+      "viewport": "mobile",
+      "check": "CSV, selection, invalid number, dashboard ordering and runtime errors",
+      "passed": true
+    },
+    {
+      "viewport": "small-mobile",
+      "check": "controls:correlation",
+      "width": 320,
+      "scrollWidth": 320,
+      "bad": []
+    },
+    {
+      "viewport": "small-mobile",
+      "check": "controls:regression",
+      "width": 320,
+      "scrollWidth": 320,
+      "bad": []
+    },
+    {
+      "viewport": "small-mobile",
+      "check": "controls:multiple",
+      "width": 320,
+      "scrollWidth": 320,
+      "bad": []
+    },
+    {
+      "viewport": "small-mobile",
+      "check": "controls:logistic",
+      "width": 320,
+      "scrollWidth": 320,
+      "bad": []
+    },
+    {
+      "viewport": "small-mobile",
+      "check": "controls:svm",
+      "width": 320,
+      "scrollWidth": 320,
+      "bad": []
+    },
+    {
+      "viewport": "small-mobile",
+      "check": "controls:pca",
+      "width": 320,
+      "scrollWidth": 320,
+      "bad": []
+    },
+    {
+      "viewport": "small-mobile",
+      "check": "controls:factor",
+      "width": 320,
+      "scrollWidth": 320,
+      "bad": []
+    },
+    {
+      "viewport": "small-mobile",
+      "check": "controls:rules",
+      "width": 320,
+      "scrollWidth": 320,
+      "bad": []
+    },
+    {
+      "viewport": "small-mobile",
+      "check": "controls:clusters",
+      "width": 320,
+      "scrollWidth": 320,
+      "bad": []
+    },
+    {
+      "viewport": "small-mobile",
+      "check": "controls:tree",
+      "width": 320,
+      "scrollWidth": 320,
+      "bad": []
+    },
+    {
+      "viewport": "small-mobile",
+      "check": "controls:forest",
+      "width": 320,
+      "scrollWidth": 320,
+      "bad": []
+    },
+    {
+      "viewport": "small-mobile",
+      "check": "rules:bins-open",
+      "width": 320,
+      "scrollWidth": 320,
+      "bad": []
+    },
+    {
+      "viewport": "small-mobile",
+      "check": "rule disclosure supports keyboard and editable bins",
+      "passed": true
+    },
+    {
+      "viewport": "small-mobile",
+      "check": "results:forest",
+      "width": 320,
+      "scrollWidth": 320,
+      "bad": []
+    },
+    {
+      "viewport": "small-mobile",
+      "check": "results:tree",
+      "width": 320,
+      "scrollWidth": 320,
+      "bad": []
+    },
+    {
+      "viewport": "small-mobile",
+      "check": "tree branch toggle works",
+      "passed": true
+    },
+    {
+      "viewport": "small-mobile",
+      "check": "results:svm",
+      "width": 320,
+      "scrollWidth": 320,
+      "bad": []
+    },
+    {
+      "viewport": "small-mobile",
+      "check": "results:logistic",
+      "width": 320,
+      "scrollWidth": 320,
+      "bad": []
+    },
+    {
+      "viewport": "small-mobile",
+      "check": "results:pca",
+      "width": 320,
+      "scrollWidth": 320,
+      "bad": []
+    },
+    {
+      "viewport": "small-mobile",
+      "check": "results:factor",
+      "width": 320,
+      "scrollWidth": 320,
+      "bad": []
+    },
+    {
+      "viewport": "small-mobile",
+      "check": "results:clusters",
+      "width": 320,
+      "scrollWidth": 320,
+      "bad": []
+    },
+    {
+      "viewport": "small-mobile",
+      "check": "CSV, selection, invalid number, dashboard ordering and runtime errors",
+      "passed": true
+    }
+  ],
+  "issues": [],
+  "browserVersion": "158.0.8127.36",
+  "passed": true
+}
