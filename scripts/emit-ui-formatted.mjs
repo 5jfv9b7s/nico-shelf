@@ -3,6 +3,7 @@ import prettier from 'prettier';
 
 const files = [
   'src/ui/analysis-forest.js',
+  'src/app/analysis-controller.js',
   'src/ui/views.js',
   'src/style.css',
   'src/app/state.js',

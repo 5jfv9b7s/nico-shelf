@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createInitialState } from '../src/app/state.js';
 import { createViewRenderer } from '../src/ui/views.js';
 import { buildLibraryRows } from '../src/app/library.js';
+import { createAnalysisController } from '../src/app/analysis-controller.js';
 import { runAnalysis } from '../src/app/analytics/engine.js';
 
 function fixture() {
@@ -60,4 +61,23 @@ test('forest explanation has static list styling while prediction groups expose 
   assert.doesNotMatch(steps, /analysis-group|button|tabindex/);
   assert.match(html, /aria-pressed="true" data-analysis-group="1"/);
   assert.match(html, /class="analysis-help analysis-rule-wide"><summary>機械学習/);
+});
+
+test('bin editing preserves the visible disclosure even before a queued toggle event', () => {
+  const state = fixture(), listeners = {};
+  state.view = 'analysis';
+  Object.assign(state.analysis, { method: 'rules', ruleMode: 'apriori', ruleBinsOpen: false });
+  createAnalysisController({
+    state,
+    root: {
+      addEventListener: (type, listener) => { listeners[type] = listener; },
+      querySelector: (selector) => selector === '#analysis-rule-bins' ? { open: true } : null,
+    },
+    render: () => {},
+  });
+  listeners.change({ target: {
+    dataset: { analysisField: 'ruleViewBins' }, type: 'text', value: '5000,15000',
+  } });
+  assert.equal(state.analysis.ruleViewBins, '5000,15000');
+  assert.equal(state.analysis.ruleBinsOpen, true);
 });
