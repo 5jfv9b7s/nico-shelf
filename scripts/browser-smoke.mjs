@@ -114,7 +114,15 @@ try {
       await page.locator('[data-analysis-field="ruleViewBins"]').inputValue(),
       '5000,15000',
     );
-    assert.ok((await page.locator('.analysis-bin-preview').first().innerText()).includes('5,000'));
+    const bins = await page.evaluate(() => ({
+      text: document.querySelector('.analysis-bin-preview')?.innerText,
+      raw: document.querySelector('.analysis-bin-preview')?.textContent,
+      value: window.nicoBrowserCheck.state.analysis.ruleViewBins,
+      open: document.querySelector('#analysis-rule-bins')?.open,
+      savedOpen: window.nicoBrowserCheck.state.analysis.ruleBinsOpen,
+      trace: window.nicoBrowserCheck.trace.slice(-30),
+    }));
+    assert.ok(bins.text?.includes('5,000'), JSON.stringify(bins));
     await disclosure.focus();
     await page.keyboard.press('Enter');
     assert.equal(await page.locator('#analysis-rule-bins').getAttribute('open'), null);
@@ -220,8 +228,7 @@ try {
 } finally {
   await writeFile(resolve(output, 'report.json'), JSON.stringify(report, null, 2) + '\n');
   await browser?.close();
-  if (server)
-    await new Promise((done) => server.httpServer.close(done));
+  if (server) await new Promise((done) => server.httpServer.close(done));
   await rm(temporary, { recursive: true, force: true });
   console.log('NICO_BROWSER_CHECK=' + JSON.stringify(report));
 }
