@@ -29,6 +29,11 @@ jobs:
       - run: npm run build
       - name: Install isolated Playwright package
         run: npm install --prefix "${{ runner.temp }}/nico-browser" --ignore-scripts --no-audit --no-fund playwright@1.56.1
+      - name: Install Japanese fonts for realistic layout and screenshots
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y fonts-noto-cjk
+          fc-match 'sans:lang=ja'
       - name: Old and Studio UI browser checks
         id: browser
         env:
