@@ -32,12 +32,12 @@ jobs:
       - name: Install isolated browser runner
         run: |
           npm install --prefix "${{ runner.temp }}/nico-browser" --ignore-scripts --no-audit --no-fund playwright@1.56.1
-          node "${{ runner.temp }}/nico-browser/node_modules/playwright/cli.js" install --with-deps chromium
       - name: Browser checks with synthetic data only
         id: browser
         env:
           NICO_PLAYWRIGHT_MODULE: ${{ runner.temp }}/nico-browser/node_modules/playwright/index.mjs
           NICO_BROWSER_OUTPUT: browser-report
+          NICO_BROWSER_CHANNEL: chrome
         run: node scripts/browser-smoke.mjs
       - name: Package complete source and update
         if: always() && steps.browser.outcome == 'success'

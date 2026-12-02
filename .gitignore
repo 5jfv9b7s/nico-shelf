@@ -6,4 +6,14 @@ coverage/
 !.env.example
 *.zip
 _release/
+browser-report/
+_browser-checks/
 __pycache__/
+.DS_Store
+*.log
+*.sqlite
+*.sqlite-*
+/data/
+*backup*.json
+*initial*.json
+.nico-verify-manifest.json

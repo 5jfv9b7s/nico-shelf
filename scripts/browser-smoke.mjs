@@ -37,7 +37,8 @@ try {
     await new Promise((r) => setTimeout(r, 100));
   }
   assert.ok(ready, 'Vite did not start: ' + serverLog);
-  browser = await chromium.launch({ headless: true });
+  browser = await chromium.launch({ headless: true, channel: process.env.NICO_BROWSER_CHANNEL || undefined });
+  report.browserVersion = browser.version();
   for (const [name, width, height] of [
     ['desktop', 1440, 1000],
     ['tablet', 768, 1024],
