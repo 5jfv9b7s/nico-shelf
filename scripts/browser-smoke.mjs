@@ -86,11 +86,10 @@ try {
         return { width, scrollWidth: root.scrollWidth, bad };
       });
       report.checks.push({ viewport: name, check: label, ...data });
-      assert.ok(
-        data.scrollWidth <= width + 1,
-        name + ' ' + label + ': page overflows: ' + JSON.stringify(data),
-      );
-      assert.deepEqual(data.bad, [], name + ' ' + label + ': clipped or small controls');
+      if (data.scrollWidth > width + 1)
+        report.issues.push(name + ' ' + label + ': page overflows: ' + JSON.stringify(data));
+      if (data.bad.length)
+        report.issues.push(name + ' ' + label + ': clipped or small controls: ' + JSON.stringify(data.bad));
     }
     const methods = await page
       .locator('[data-analysis-method]')
@@ -201,6 +200,7 @@ try {
     });
     await context.close();
   }
+  assert.deepEqual(report.issues, [], 'Layout checks failed');
   report.passed = true;
 } catch (error) {
   report.passed = false;
