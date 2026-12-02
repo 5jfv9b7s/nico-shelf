@@ -37,7 +37,10 @@ try {
     await new Promise((r) => setTimeout(r, 100));
   }
   assert.ok(ready, 'Vite did not start: ' + serverLog);
-  browser = await chromium.launch({ headless: true, channel: process.env.NICO_BROWSER_CHANNEL || undefined });
+  browser = await chromium.launch({
+    headless: true,
+    channel: process.env.NICO_BROWSER_CHANNEL || undefined,
+  });
   report.browserVersion = browser.version();
   for (const [name, width, height] of [
     ['desktop', 1440, 1000],
@@ -89,7 +92,9 @@ try {
       if (data.scrollWidth > width + 1)
         report.issues.push(name + ' ' + label + ': page overflows: ' + JSON.stringify(data));
       if (data.bad.length)
-        report.issues.push(name + ' ' + label + ': clipped or small controls: ' + JSON.stringify(data.bad));
+        report.issues.push(
+          name + ' ' + label + ': clipped or small controls: ' + JSON.stringify(data.bad),
+        );
     }
     const methods = await page
       .locator('[data-analysis-method]')
@@ -134,7 +139,11 @@ try {
       });
       const error = await page.evaluate(() => window.nicoBrowserCheck.state.analysis.error);
       assert.equal(error, '', name + ':' + method + ':' + error);
-      assert.equal(await page.evaluate(() => window.nicoBrowserCheck.state.analysis.result.n), 120);
+      const snapshot = await page.evaluate(() => ({
+        n: window.nicoBrowserCheck.state.analysis.result?.n,
+        trace: window.nicoBrowserCheck.trace,
+      }));
+      assert.equal(snapshot.n, 120, name + ':' + method + ':' + JSON.stringify(snapshot));
       await layout('results:' + method);
       assert.equal(await page.locator('.analysis-warning[role="alert"]').count(), 0);
       if (method === 'forest') {
