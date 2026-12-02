@@ -1,3 +1,4 @@
+import { preloadAnalysisView } from '../src/ui/analytics/workspace/lazy-view.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -30,6 +31,8 @@ async function tokenFor(key = hmacKey, { alg = 'HS256', kid, ...claims } = {}) {
 }
 const requestFor = (token) =>
   new Request(endpoint, { headers: { Authorization: `Bearer ${token}` } });
+
+await preloadAnalysisView();
 
 test('Workerは未ログイン・偽造署名を取得サーバーへ渡す前に拒否する', async () => {
   const savedFetch = globalThis.fetch;

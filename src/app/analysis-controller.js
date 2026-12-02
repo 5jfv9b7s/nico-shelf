@@ -1,3 +1,5 @@
+import { bindAnalysisJob } from './analytics/runtime/worker-client.js';
+import { studioDefaults } from './analytics/core/workspace-state.js';
 import { buildLibraryRows } from './library.js';
 import { analysisDefaults, ANALYSIS_METHODS, METRICS } from './analytics/data.js';
 import { analysisCsv, ruleSourceCsv, ruleSourceArff } from './analytics/export.js';
@@ -14,15 +16,20 @@ export function createAnalysisController({
       type: 'module',
     }),
 }) {
+  let job = null;
   let worker = null,
     generation = 0,
     owner = state.user?.id,
     library = state.library;
   function cancel() {
     generation++;
-    worker?.terminate();
+    if (job) job.cancel();
+    else worker?.terminate();
+    job = null;
     worker = null;
     state.analysis.busy = false;
+    if (state.analyticsStudio?.job?.state === 'running')
+      state.analyticsStudio.job.state = 'cancelled';
   }
   function clear() {
     // A native details toggle can still be queued when an input change renders.
@@ -35,11 +42,13 @@ export function createAnalysisController({
     state.analysis.error = '';
     state.analysis.selection = null;
     state.analysis.treeExpansion = {};
+    if (state.analyticsStudio) state.analyticsStudio.envelope = null;
   }
   function synchronize() {
     if (owner !== state.user?.id) {
       clear();
       state.analysis = analysisDefaults();
+      state.analyticsStudio = studioDefaults();
       owner = state.user?.id;
       library = state.library;
     } else if (library !== state.library) {
@@ -92,30 +101,46 @@ export function createAnalysisController({
       state.analysis;
     try {
       worker = createWorker();
-      worker.onmessage = ({ data }) => {
-        if (data.id !== generation || state.user?.id !== userId || state.library !== library)
-          return;
-        state.analysis.busy = false;
-        state.analysis.result = data.result || null;
-        state.analysis.error = data.error || '';
-        worker?.terminate();
-        worker = null;
-        if (state.view === 'analysis') {
-          render();
-          if (state.analysis.result?.method === 'tree')
-            centerTreeNode(state.analysis.result.tree.id);
-        }
-      };
-      worker.onerror = () => {
-        if (id !== generation || state.user?.id !== userId) return;
-        cancel();
-        state.analysis.error = '分析を開始できませんでした。再読み込みして試してください。';
-        if (state.view === 'analysis') render();
-      };
-      worker.postMessage({
+      const studio = state.analyticsStudio?.enabled === true;
+      const jobId = 'run-' + crypto.randomUUID();
+      if (state.analyticsStudio)
+        state.analyticsStudio.job = { id: jobId, state: 'running', phase: 'preparing' };
+      const current = () =>
+        id === generation && state.user?.id === userId && state.library === library;
+      job = bindAnalysisJob(worker, {
         id,
+        jobId,
+        studio,
         rows: buildLibraryRows(state.library),
         options,
+        onProgress(progress) {
+          if (!current() || !state.analyticsStudio) return;
+          state.analyticsStudio.job.phase = progress?.phase === 'running' ? 'running' : 'preparing';
+        },
+        onResult(result, envelope) {
+          if (!current()) return;
+          state.analysis.busy = false;
+          state.analysis.result = result || null;
+          state.analysis.error = '';
+          if (state.analyticsStudio) {
+            state.analyticsStudio.envelope = envelope;
+            state.analyticsStudio.job.state = envelope?.status || 'succeeded';
+          }
+          worker?.terminate();
+          worker = null;
+          job = null;
+          if (state.view === 'analysis') {
+            render();
+            if (result?.method === 'tree') centerTreeNode(result.tree.id);
+          }
+        },
+        onError(message) {
+          if (!current()) return;
+          cancel();
+          state.analysis.error = message;
+          if (state.analyticsStudio?.job) state.analyticsStudio.job.state = 'failed';
+          if (state.view === 'analysis') render();
+        },
       });
     } catch {
       cancel();
@@ -127,6 +152,25 @@ export function createAnalysisController({
   root.addEventListener('click', (event) => {
     const button = event.target.closest('button');
     if (!button || !state.user) return;
+    if (button.dataset.studioAction || button.dataset.studioPreset) {
+      synchronize();
+      const action = button.dataset.studioAction,
+        preset = button.dataset.studioPreset;
+      if (preset && !Object.hasOwn(ANALYSIS_METHODS, preset)) return;
+      if (!preset && !['enable', 'disable', 'home'].includes(action)) return;
+      clear();
+      state.analyticsStudio ||= studioDefaults();
+      state.analyticsStudio.enabled = action !== 'disable';
+      state.analyticsStudio.page = preset ? 'analysis' : 'home';
+      if (preset) state.analysis.method = preset;
+      render();
+      const heading = root.querySelector?.('h1');
+      if (heading) {
+        heading.tabIndex = -1;
+        heading.focus?.({ preventScroll: true });
+      }
+      return;
+    }
     if (button.id === 'analysis-run') return execute();
     if (button.id === 'analysis-cancel') {
       cancel();

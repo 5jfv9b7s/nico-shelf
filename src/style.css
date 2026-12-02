@@ -4588,3 +4588,116 @@ button.scatter-legend-entry:focus-visible {
 .analysis-actions .btn {
   min-height: 44px;
 }
+
+/* The optional Studio home uses actual counts and the same analysis controls. */
+.studio-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 20px;
+}
+.studio-toolbar .btn,
+.studio-home .btn {
+  min-height: 44px;
+  white-space: normal;
+}
+.studio-home {
+  padding: 24px;
+}
+.studio-home h2 {
+  margin-top: 28px;
+}
+.studio-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.studio-summary > div {
+  min-width: 0;
+  padding: 16px;
+  background: #102536;
+  border: 1px solid #35546a;
+  border-radius: 10px;
+}
+.studio-summary span {
+  display: block;
+  color: #bfd3e6;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.studio-summary strong {
+  display: block;
+  margin-top: 8px;
+  color: #b9f2e5;
+  font-size: 28px;
+}
+.studio-summary small {
+  margin-left: 6px;
+  font-size: 14px;
+}
+.studio-goals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 24px 0;
+}
+.studio-goal {
+  min-width: 0;
+  min-height: 145px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  text-align: left;
+  gap: 10px;
+  color: #e6f5fb;
+  background: #112c3b;
+  border: 1px solid #436a7e;
+  border-radius: 12px;
+  font: inherit;
+  cursor: pointer;
+}
+.studio-goal strong {
+  font-size: 16px;
+  line-height: 1.5;
+}
+.studio-goal span {
+  color: #bed2e1;
+  font-size: 13px;
+  line-height: 1.8;
+}
+.studio-goal small {
+  color: #a8eddd;
+  font-size: 13px;
+  margin-top: auto;
+}
+.studio-goal:hover {
+  background: #1b4050;
+  border-color: #91ddcf;
+}
+.studio-goal:focus-visible {
+  outline: 3px solid #a5f1e1;
+  outline-offset: 3px;
+}
+.studio-method-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 0;
+}
+@media (max-width: 600px) {
+  .studio-home {
+    padding: 16px 12px;
+  }
+  .studio-summary,
+  .studio-goals {
+    grid-template-columns: 1fr;
+  }
+  .studio-goal {
+    min-height: 130px;
+    padding: 16px;
+  }
+  .studio-method-list .btn {
+    flex: 1 1 45%;
+  }
+}

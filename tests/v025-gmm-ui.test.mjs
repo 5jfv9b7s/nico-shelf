@@ -1,3 +1,4 @@
+import { preloadAnalysisView } from '../src/ui/analytics/workspace/lazy-view.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -67,6 +68,8 @@ function harness(state) {
     click: (dataset) => listeners.click({ target: { closest: () => ({ dataset }) } }),
   };
 }
+await preloadAnalysisView();
+
 test('EM controls and result expose probabilities, charts, model selection and exact group song IDs safely', () => {
   const state = fixture(),
     view = createViewRenderer({ state, renderDialog: () => '' });

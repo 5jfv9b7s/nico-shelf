@@ -42,7 +42,7 @@ Object.assign(state.analysis, {
 });
 const root = document.querySelector('#app');
 const trace = [];
-const view = createViewRenderer({ state, renderDialog: () => '' });
+const view = createViewRenderer({ state, renderDialog: () => '', onAnalysisReady: render });
 function render() {
   trace.push({
     event: 'render',

@@ -1,3 +1,4 @@
+import { preloadAnalysisView } from '../src/ui/analytics/workspace/lazy-view.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createInitialState } from '../src/app/state.js';
@@ -33,6 +34,8 @@ function fixture() {
   };
   return state;
 }
+await preloadAnalysisView();
+
 test('dashboard comparison columns follow playlist display order, never numeric suffixes', () => {
   const state = fixture();
   state.view = 'dashboard';

@@ -1,3 +1,4 @@
+import { preloadAnalysisView } from '../src/ui/analytics/workspace/lazy-view.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -62,6 +63,8 @@ function stateWithRows() {
   state.library = { videos: rows, playlists: [], entries: [], meta: [] };
   return state;
 }
+
+await preloadAnalysisView();
 
 test('キャラクター色は版違いで共通・未知キャラにも安定した自動色', () => {
   assert.equal(canonicalVoice('Synthesizer V AI 音街ウナ'), '音街ウナ');

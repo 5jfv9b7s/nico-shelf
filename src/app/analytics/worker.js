@@ -1,13 +1,5 @@
-import { runAnalysis } from './engine.js';
-
-// Private library data stays in this browser worker's memory.
+import { handleAnalysisMessage } from './runtime/protocol.js';
+// No DOM, storage, network, or authentication dependency enters this Worker.
 self.onmessage = ({ data }) => {
-  try {
-    self.postMessage({ id: data.id, result: runAnalysis(data.rows, data.options) });
-  } catch (error) {
-    self.postMessage({
-      id: data.id,
-      error: error instanceof Error ? error.message : '分析を完了できませんでした',
-    });
-  }
+  void handleAnalysisMessage(data, (message) => self.postMessage(message));
 };

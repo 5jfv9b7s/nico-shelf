@@ -1,3 +1,7 @@
+import { studioHome, studioToolbar } from './analytics/workspace/home.js';
+import { resultHeader } from './analytics/components/result-header.js';
+import { selectedVideos } from './analytics/components/song-list.js';
+import { select, table, panel } from './analytics/components/html.js';
 import { esc } from '../lib.js';
 import { canonicalVoices } from '../discovery.js';
 import { ruleControls } from './analysis-rules.js';
@@ -10,55 +14,6 @@ import { svmControls, svmResult } from './analysis-svm.js';
 import { ANALYSIS_METHODS, METRICS, metricLabel } from '../app/analytics/data.js';
 import { number, percent, pointChart, dendrogram, GROUP_COLORS } from './analysis-charts.js';
 
-const option = (value, label, current) =>
-  '<option value="' +
-  esc(value) +
-  '"' +
-  (String(current) === String(value) ? ' selected' : '') +
-  '>' +
-  esc(label) +
-  '</option>';
-function select(field, label, choices, current) {
-  return (
-    '<label class="control-label">' +
-    esc(label) +
-    '<select data-analysis-field="' +
-    field +
-    '">' +
-    choices.map(([value, name]) => option(value, name, current)).join('') +
-    '</select></label>'
-  );
-}
-function table(headers, rows, caption) {
-  return (
-    '<div class="analysis-table-scroll" tabindex="0" aria-label="' +
-    esc(caption + '。横にスクロールできます') +
-    '"><table class="analysis-table"><caption>' +
-    esc(caption) +
-    '</caption><thead><tr>' +
-    headers.map((h) => '<th scope="col">' + esc(h) + '</th>').join('') +
-    '</tr></thead><tbody>' +
-    rows
-      .map(
-        (row) =>
-          '<tr>' +
-          row
-            .map((cell, i) => (i ? '<td>' + cell + '</td>' : '<th scope="row">' + cell + '</th>'))
-            .join('') +
-          '</tr>',
-      )
-      .join('') +
-    '</tbody></table></div>'
-  );
-}
-const panel = (title, body, id = '') =>
-  '<section class="panel analysis-panel"' +
-  (id ? ' id="' + esc(id) + '"' : '') +
-  '><h2>' +
-  esc(title) +
-  '</h2>' +
-  body +
-  '</section>';
 const metricChoices = Object.entries(METRICS).map(([key, metric]) => [key, metric.label]);
 const INTRO = {
   correlation:
@@ -570,66 +525,31 @@ function clusterResult(r, selection) {
   );
 }
 
-function selectedVideos(r, selection, rows) {
-  if (!selection) return '';
-  const selected =
-    selection.type === 'group'
-      ? r.groups?.[selection.index]
-      : selection.type === 'node'
-        ? r.nodes?.find((node) => node.id === selection.index)
-        : r.rules?.[selection.index];
-  if (!selected) return '';
-  const ids = new Set(selected.ids);
-  const matches = rows.filter((row) => ids.has(row.id));
-  return panel(
-    '選択した項目の曲（' + matches.length + '曲）',
-    (r.method === 'tree'
-      ? '<p><button type="button" class="btn subtle" data-analysis-tree-back>分岐図に戻る ↑</button></p>'
-      : '') +
-      '<div class="analysis-selected-videos">' +
-      matches
-        .slice(0, 100)
-        .map(
-          (v) =>
-            '<button class="analysis-video" data-detail="' +
-            esc(v.id) +
-            '">' +
-            esc(v.title || v.id) +
-            '<small>' +
-            esc(v.id) +
-            '</small></button>',
-        )
-        .join('') +
-      '</div>' +
-      (matches.length > 100
-        ? '<p class="analysis-description">先頭100曲を表示しています。全該当曲の動画IDは結果CSVで確認できます。</p>'
-        : ''),
-    'analysis-selection',
-  );
-}
+export const METHOD_VIEWS = Object.freeze({
+  correlation: (r) => correlationResult(r),
+  regression: (r) => regressionResult(r),
+  multiple: (r) => regressionResult(r),
+  pca: (r) => pcaResult(r),
+  factor: (r) => factorResult(r, { panel, table }),
+  rules: (r) => rulesResult(r),
+  clusters: (r, a) =>
+    r.clusterMethod === 'gmm'
+      ? gmmResult(r, { panel, table }, a.selection)
+      : clusterResult(r, a.selection),
+  tree: (r, a) => treeResult(r, { panel, table }, a.treeExpansion, a.selection),
+  logistic: (r, a) => logisticResult(r, { panel, table }, a.selection),
+  forest: (r, a) => forestResult(r, { panel, table }, a.selection),
+  svm: (r, a) => svmResult(r, { panel, table }, a.selection),
+});
 
 export function renderAnalysis({ state, rows, hero }) {
+  if (state.analyticsStudio?.enabled && state.analyticsStudio.page === 'home')
+    return studioHome(state, rows, hero);
   const a = state.analysis;
   let result = '';
   if (a.result) {
     const r = a.result;
-    const exclusions = r.scope.excluded;
-    result =
-      '<section class="panel analysis-summary"><div><strong>分析対象 ' +
-      r.n +
-      '曲</strong><p>範囲内・公開状態に問題なし ' +
-      r.scope.available +
-      '曲 / 欠損除外 ' +
-      (r.method === 'rules' ? '曲は残し、欠損属性は使わない' : (r.missing ?? 'ペアごと')) +
-      ' / 削除・非公開・取得失敗の除外 ' +
-      (exclusions.deleted + exclusions.private + exclusions.unconfirmed) +
-      '曲 / 重複登録は1曲に集約</p></div><button class="btn subtle" id="analysis-export">結果をCSV保存</button>' +
-      (r.method === 'rules' && r.dataset
-        ? '<button class="btn subtle" id="analysis-source-csv">分析元CSV</button><button class="btn subtle" id="analysis-source-arff"' +
-          (!r.items ? ' disabled' : '') +
-          '>Weka用ARFF</button>'
-        : '') +
-      '</section>';
+    result = resultHeader(r);
     if (r.sampled)
       result +=
         '<p class="analysis-warning">階層型の計算上限は300曲です。有効' +
@@ -644,25 +564,12 @@ export function renderAnalysis({ state, rows, hero }) {
         '<p class="analysis-warning">値が一定のため除外した項目：' +
         esc(r.dropped.map((key) => METRICS[key].label).join('・')) +
         '</p>';
-    if (r.method === 'correlation') result += correlationResult(r);
-    if (r.method === 'regression' || r.method === 'multiple') result += regressionResult(r);
-    if (r.method === 'pca') result += pcaResult(r);
-    if (r.method === 'factor') result += factorResult(r, { panel, table });
-    if (r.method === 'rules') result += rulesResult(r);
-    if (r.method === 'clusters')
-      result +=
-        r.clusterMethod === 'gmm'
-          ? gmmResult(r, { panel, table }, a.selection)
-          : clusterResult(r, a.selection);
-    if (r.method === 'tree')
-      result += treeResult(r, { panel, table }, a.treeExpansion, a.selection);
-    if (r.method === 'logistic') result += logisticResult(r, { panel, table }, a.selection);
-    if (r.method === 'forest') result += forestResult(r, { panel, table }, a.selection);
-    if (r.method === 'svm') result += svmResult(r, { panel, table }, a.selection);
+    result += METHOD_VIEWS[r.method]?.(r, a) || '';
     result += selectedVideos(r, a.selection, rows);
   }
   return (
     hero('STATISTICS', '統計分析', '曲の特徴や関係を、自分のライブラリから確かめる。') +
+    studioToolbar(state) +
     '<div class="analysis-page"><nav class="analysis-methods" aria-label="分析手法">' +
     Object.entries(ANALYSIS_METHODS)
       .map(

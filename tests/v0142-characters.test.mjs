@@ -1,3 +1,4 @@
+import { preloadAnalysisView } from '../src/ui/analytics/workspace/lazy-view.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -69,6 +70,8 @@ function libraryWithSingers() {
   ]);
   return { videos, playlists, entries, meta: [] };
 }
+
+await preloadAnalysisView();
 
 test('代表的な歌唱キャラクターが追加され、既存の色は維持される', () => {
   assert.ok(Object.keys(CHARACTER_COLORS).length >= 45);

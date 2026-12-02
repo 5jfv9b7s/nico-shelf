@@ -48,7 +48,11 @@ const state = createInitialState();
 const analysisController = createAnalysisController({ root, state, render: rerenderContent });
 const nicoBridge = new NicoTabBridge();
 const renderDialog = createDialogRenderer({ state, nicoBridge });
-const { shell, content, loginScreen, missingConfig } = createViewRenderer({ state, renderDialog });
+const { shell, content, loginScreen, missingConfig } = createViewRenderer({
+  state,
+  renderDialog,
+  onAnalysisReady: rerenderContent,
+});
 const scrollAfterNavigation = createNavigationScrollHandler();
 const backToTop = createBackToTopController({ root });
 const fetchAuthenticatedPublicPage = createAuthenticatedPublicFetch(client?.auth);

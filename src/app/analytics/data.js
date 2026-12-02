@@ -1,21 +1,12 @@
+import { METHOD_CATALOG } from './methods/catalog.js';
 import { SCATTER_METRICS, metricValue } from '../scatter.js';
 import { scatterExclusionReason } from '../scatter-availability.js';
 import { canonicalVoices } from '../../discovery.js';
 import { DEFAULT_RULE_FIELDS } from './rule-data.js';
 
-export const ANALYSIS_METHODS = {
-  correlation: '相関分析',
-  regression: '回帰分析',
-  multiple: '重回帰分析',
-  logistic: 'ロジスティック回帰',
-  svm: 'SVM',
-  pca: '主成分分析',
-  factor: '因子分析',
-  rules: '相関ルール',
-  clusters: 'クラスタリング',
-  tree: '決定木',
-  forest: 'アンサンブル学習',
-};
+export const ANALYSIS_METHODS = Object.freeze(
+  Object.fromEntries(METHOD_CATALOG.map((m) => [m.legacyId, m.label])),
+);
 export const DEFAULT_FEATURES = ['views', 'comments', 'mylists'];
 export const COUNT_METRICS = new Set(['views', 'comments', 'mylists', 'likes']);
 export { SCATTER_METRICS as METRICS };

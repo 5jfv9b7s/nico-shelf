@@ -1,0 +1,56 @@
+name: Analytics Studio validation
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  studio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run format:check
+      - name: All tests (existing policy mismatch remains visible)
+        id: unit
+        continue-on-error: true
+        run: npm test
+      - run: npm run check:imports
+      - run: npm run build
+      - name: Install isolated Playwright package
+        run: npm install --prefix "${{ runner.temp }}/nico-browser" --ignore-scripts --no-audit --no-fund playwright@1.56.1
+      - name: Old and Studio UI browser checks
+        id: browser
+        env:
+          NICO_PLAYWRIGHT_MODULE: ${{ runner.temp }}/nico-browser/node_modules/playwright/index.mjs
+          NICO_BROWSER_CHANNEL: chrome
+          NICO_BROWSER_OUTPUT: browser-report
+        run: node scripts/browser-smoke.mjs
+      - name: Source ZIPs
+        if: always() && steps.browser.outcome == 'success'
+        env:
+          NICO_STUDIO_BASE: eaf1f11f1418f673d8c4e51bb16b0b45b533a9bc
+        run: python3 scripts/package-studio-release.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nico-shelf-v0.28.0-studio
+          path: |
+            browser-report/
+            _release/
+          retention-days: 14
+      - name: Keep original unit-test status
+        if: always() && steps.unit.outcome != 'success'
+        run: |
+          echo "The original privacy-policy assertion remains enabled; inspect the test output."
+          exit 1

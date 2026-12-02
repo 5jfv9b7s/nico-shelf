@@ -19,13 +19,13 @@ import { renderTrends } from './trends.js';
 import { renderScatter } from './scatter.js';
 import { colorForCharacter } from '../app/character-colors.js';
 import { RESOURCE_LABELS, formatMiB } from '../app/storage-limits.js';
-import { renderAnalysis } from './analysis.js';
+import { renderLazyAnalysis } from './analytics/workspace/lazy-view.js';
 
 /**
  * Pure-ish HTML templates: read the injected UI state, but never write to the DB.
  * Button IDs and data-* attributes remain compatible with the controller.
  */
-export function createViewRenderer({ state, renderDialog }) {
+export function createViewRenderer({ state, renderDialog, onAnalysisReady = () => {} }) {
   const supportUrl = getSupportUrl(import.meta.env?.VITE_SUPPORT_URL);
   const logo = (size) =>
     `<img class="app-logo" src="/icons/nico-shelf-${size > 96 ? 512 : 192}.png" width="${size}" height="${size}" alt="" decoding="async" />`;
@@ -351,7 +351,10 @@ export function createViewRenderer({ state, renderDialog }) {
         '<div class="analysis-switch"><span>散布図</span><button class="btn subtle" data-view="analysis">統計分析へ →</button></div>' +
         renderScatter({ state, rows, hero })
       );
-    if (state.view === 'analysis') return renderAnalysis({ state, rows, hero });
+    if (state.view === 'analysis')
+      return renderLazyAnalysis({ state, rows, hero }, () => {
+        if (state.user && state.view === 'analysis') onAnalysisReady();
+      });
     if (state.view === 'settings') return settings();
     return listing(rows);
   }

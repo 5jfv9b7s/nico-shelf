@@ -1,3 +1,4 @@
+import { preloadAnalysisView } from '../src/ui/analytics/workspace/lazy-view.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -39,6 +40,8 @@ function createFixtureUI() {
   const view = createViewRenderer({ state, renderDialog });
   return { state, view, renderDialog };
 }
+
+await preloadAnalysisView();
 
 test('ログインユーザーの登録情報と削除済みエントリを区別する', () => {
   const library = fixtureLibrary();

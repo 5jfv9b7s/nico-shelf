@@ -1,3 +1,4 @@
+import { preloadAnalysisView } from '../src/ui/analytics/workspace/lazy-view.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RELATED_MODES, recommendRelatedVideos } from '../src/app/related-videos.js';
@@ -46,6 +47,8 @@ const fixture = () => {
   };
   return state;
 };
+
+await preloadAnalysisView();
 
 test('関連曲は本人の候補のみ、元動画を除外し、共有信号で並べ替える', () => {
   const { library } = fixture();

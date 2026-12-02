@@ -1,7 +1,8 @@
+import { studioDefaults } from './analytics/core/workspace-state.js';
 import { analysisDefaults } from './analytics/data.js';
 
 /** Display labels and initial ephemeral UI state; never persisted to Supabase. */
-export const APP_VERSION = '0.27.1';
+export const APP_VERSION = '0.28.0';
 export const VIEWS = {
   dashboard: 'ダッシュボード',
   library: 'ライブラリ',
@@ -78,6 +79,7 @@ export function createInitialState() {
       legendLimit: 30,
     },
     analysis: analysisDefaults(),
+    analyticsStudio: studioDefaults(),
     voiceMode: 'canonical',
     voiceVisibleCount: 15,
     cardMode: 'list',
