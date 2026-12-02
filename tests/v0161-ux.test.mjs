@@ -1,3 +1,4 @@
+import { preloadAnalysisView } from '../src/ui/analytics/workspace/lazy-view.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -21,6 +22,8 @@ function createTestState(count = 80) {
   }));
   return state;
 }
+
+await preloadAnalysisView();
 
 test('狭い画面用の下部ナビゲーションは既存の画面切替を利用する', () => {
   const state = createTestState();

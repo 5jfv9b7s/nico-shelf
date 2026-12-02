@@ -1,3 +1,4 @@
+import { preloadAnalysisView } from '../src/ui/analytics/workspace/lazy-view.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createInitialState } from '../src/app/state.js';
@@ -60,6 +61,8 @@ function createFixture() {
     },
   };
 }
+
+await preloadAnalysisView();
 
 test('ページ送り・番号指定・メニュー切替の通常操作で描画後に上へ戻る', () => {
   const ui = createFixture();

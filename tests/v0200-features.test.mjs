@@ -1,3 +1,4 @@
+import { preloadAnalysisView } from '../src/ui/analytics/workspace/lazy-view.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createInitialState } from '../src/app/state.js';
@@ -27,6 +28,8 @@ const library = () => ({
   entries: [{ playlist_id: '101', video_id: 'sm1', position: 1 }],
   meta: [],
 });
+await preloadAnalysisView();
+
 test('実際に取得した名前がbridge/public共通のsnapshot・差分・RPCまで届く', () => {
   const lib = library();
   const snapshot = snapshotFromBridgeParts(lib.playlists, [remote()]);

@@ -1,3 +1,4 @@
+import { preloadAnalysisView } from '../src/ui/analytics/workspace/lazy-view.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Worker } from 'node:worker_threads';
@@ -68,6 +69,8 @@ function harness(state) {
     click: (id) => listeners.click({ target: { closest: () => ({ id, dataset: {} }) } }),
   };
 }
+
+await preloadAnalysisView();
 
 test('advanced rule screen separates scope and attributes, escapes labels and exposes source exports', () => {
   const state = fixture();

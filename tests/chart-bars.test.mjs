@@ -1,3 +1,4 @@
+import { preloadAnalysisView } from '../src/ui/analytics/workspace/lazy-view.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -9,6 +10,8 @@ import { createViewRenderer } from '../src/ui/views.js';
  * The dashboard uses a span for each bar fill. Without display:block,
  * its inline width has no effect and the track looks empty.
  */
+await preloadAnalysisView();
+
 test('棒グラフの塗り要素は幅が反映される表示モードである', () => {
   const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
   const declaration = css.match(/\.bar-fill\s*\{([^}]*)\}/)?.[1];

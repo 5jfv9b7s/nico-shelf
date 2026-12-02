@@ -1,3 +1,4 @@
+import { preloadAnalysisView } from '../src/ui/analytics/workspace/lazy-view.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Worker } from 'node:worker_threads';
@@ -66,6 +67,8 @@ function harness(state) {
     click: (dataset) => listeners.click({ target: { closest: () => ({ dataset }) } }),
   };
 }
+await preloadAnalysisView();
+
 test('SVM controls and evaluated results escape data and distinguish same-name target IDs', () => {
   const state = fixture(),
     view = createViewRenderer({ state, renderDialog: () => '' });

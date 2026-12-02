@@ -1,3 +1,4 @@
+import { preloadAnalysisView } from '../src/ui/analytics/workspace/lazy-view.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { publicSettings, renderPublicPage } from '../scripts/public-pages.mjs';
@@ -10,6 +11,8 @@ import {
 import { createInitialState } from '../src/app/state.js';
 import { createViewRenderer } from '../src/ui/views.js';
 import { verifyProduction } from '../scripts/verify-production.mjs';
+
+await preloadAnalysisView();
 
 test('public launch guard requires contact, operator and public project settings', () => {
   assert.throws(() => publicSettings({ NICO_PUBLIC_LAUNCH: '1' }), /Public launch requires/);

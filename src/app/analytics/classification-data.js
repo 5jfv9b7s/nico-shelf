@@ -1,3 +1,4 @@
+import { blockedLegacyFeatures } from './core/leakage.js';
 import { canonicalVoices, genreLabels, moodLabels } from '../../discovery.js';
 import { array } from '../../lib.js';
 import { metricValue, SCATTER_METRICS } from '../scatter.js';
@@ -8,13 +9,7 @@ export const TREE_CATEGORIES = Object.freeze({
   mood: '雰囲気',
   tag: '保存済みタグ',
 });
-export function blockedTreeFeatures(target) {
-  return target === 'playlist'
-    ? ['membershipCount']
-    : target === 'views'
-      ? ['views', 'mylistRate', 'commentRate', 'likeRate']
-      : [];
-}
+export const blockedTreeFeatures = blockedLegacyFeatures;
 const validCount = (value) =>
   value !== null &&
   value !== undefined &&

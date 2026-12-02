@@ -1,3 +1,4 @@
+import { preloadAnalysisView } from '../src/ui/analytics/workspace/lazy-view.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Worker } from 'node:worker_threads';
@@ -8,6 +9,8 @@ import { createViewRenderer } from '../src/ui/views.js';
 import { createAnalysisController } from '../src/app/analysis-controller.js';
 import { runAnalysis } from '../src/app/analytics/engine.js';
 import { niceAxis } from '../src/ui/analysis-charts.js';
+
+await preloadAnalysisView();
 
 test('分析グラフは切りのよい等間隔目盛りを使い、定数の軸でも範囲を確保する', () => {
   for (const values of [

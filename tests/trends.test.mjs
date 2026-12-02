@@ -1,3 +1,4 @@
+import { preloadAnalysisView } from '../src/ui/analytics/workspace/lazy-view.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -71,6 +72,8 @@ function fixture() {
   ];
   return { library: { playlists, entries, videos: rows, meta: [] }, rows };
 }
+
+await preloadAnalysisView();
 
 test('playlist names never determine inclusion or order, including trailing numbers', () => {
   const playlists = [

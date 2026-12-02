@@ -1,3 +1,4 @@
+import { preloadAnalysisView } from '../src/ui/analytics/workspace/lazy-view.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -6,6 +7,8 @@ import { createInitialState } from '../src/app/state.js';
 import { createViewRenderer } from '../src/ui/views.js';
 
 const page = (name) => readFileSync(new URL(`../public/${name}`, import.meta.url), 'utf8');
+
+await preloadAnalysisView();
 
 test('configured operator and contact values stay literal in replacement patterns', () => {
   const template =

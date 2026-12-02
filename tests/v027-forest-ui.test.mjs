@@ -1,3 +1,4 @@
+import { preloadAnalysisView } from '../src/ui/analytics/workspace/lazy-view.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Worker } from 'node:worker_threads';
@@ -70,6 +71,8 @@ function harness(state) {
     click: (dataset) => listeners.click({ target: { closest: () => ({ dataset }) } }),
   };
 }
+await preloadAnalysisView();
+
 test('forest UI explains aggregation, exposes controls, escapes source data and selects evaluated groups', () => {
   const state = fixture(),
     view = createViewRenderer({ state, renderDialog: () => '' });

@@ -1,3 +1,4 @@
+import { preloadAnalysisView } from '../src/ui/analytics/workspace/lazy-view.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -28,6 +29,8 @@ function rows(count = 30) {
     published_at: 2007 + (i % 19) + '-01-01T00:00:00Z',
   }));
 }
+await preloadAnalysisView();
+
 test('初期選択は再生・コメント・マイリストで、表示メニューに飛び番号を出さない', () => {
   const defaults = analysisDefaults();
   assert.deepEqual(defaults.features, ['views', 'comments', 'mylists']);

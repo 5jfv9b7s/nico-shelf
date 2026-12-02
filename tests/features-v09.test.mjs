@@ -1,3 +1,4 @@
+import { preloadAnalysisView } from '../src/ui/analytics/workspace/lazy-view.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -45,6 +46,8 @@ function fixture() {
   state.user = { email: 'sample@example.org', user_metadata: {} };
   return state;
 }
+
+await preloadAnalysisView();
 
 test('プリセットは検索と表示状態を保存する', () => {
   const current = fixture();

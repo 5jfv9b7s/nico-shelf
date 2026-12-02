@@ -1,3 +1,4 @@
+import { preloadAnalysisView } from '../src/ui/analytics/workspace/lazy-view.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Worker } from 'node:worker_threads';
@@ -68,6 +69,8 @@ function harness(state) {
     click: (dataset) => listeners.click({ target: { closest: () => ({ dataset }) } }),
   };
 }
+
+await preloadAnalysisView();
 
 test('logistic UI distinguishes same-name target IDs, shows all controls and safely renders coefficients and selected songs', () => {
   const state = fixture(),

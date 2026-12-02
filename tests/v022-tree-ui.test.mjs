@@ -1,3 +1,4 @@
+import { preloadAnalysisView } from '../src/ui/analytics/workspace/lazy-view.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Worker } from 'node:worker_threads';
@@ -73,6 +74,8 @@ function harness(state) {
       listeners.toggle({ target: { dataset: { analysisTreeBranch: String(id) }, open } }),
   };
 }
+await preloadAnalysisView();
+
 test('tree screen requires a user-chosen playlist ID and escapes target names, conditions and song titles', () => {
   const state = fixture(),
     view = createViewRenderer({ state, renderDialog: () => '' });

@@ -37,6 +37,7 @@ try {
   browser = await chromium.launch({
     headless: true,
     channel: process.env.NICO_BROWSER_CHANNEL || undefined,
+    executablePath: process.env.NICO_BROWSER_EXECUTABLE || undefined,
   });
   report.browserVersion = browser.version();
   for (const [name, width, height] of [
@@ -65,7 +66,7 @@ try {
           width = innerWidth;
         const bad = [
           ...document.querySelectorAll(
-            '.analysis-controls select, .analysis-controls .control-label > input, .analysis-help > summary, #analysis-run',
+            '.analysis-controls select, .analysis-controls .control-label > input, .analysis-help > summary, #analysis-run, .studio-goal, .studio-method-list .btn, .studio-toolbar .btn',
           ),
         ]
           .filter(
@@ -206,6 +207,67 @@ try {
     });
     const heads = await page.locator('.voice-matrix thead th').allTextContents();
     assert.ok(heads[1].startsWith('任意のリスト10') && heads[2].startsWith('任意のリスト2'));
+    await page.evaluate(() => {
+      window.nicoBrowserCheck.state.view = 'analysis';
+      window.nicoBrowserCheck.render();
+    });
+    await page.locator('[data-studio-action="enable"]').click();
+    await page.locator('.studio-home').waitFor();
+    assert.match(await page.locator('.studio-summary').innerText(), /120/);
+    await layout('studio:home');
+    if (['desktop', 'mobile'].includes(name))
+      await page.screenshot({ path: resolve(output, name + '-studio-home.png'), fullPage: true });
+    await page.locator('[data-studio-preset="forest"]').click();
+    await page.locator('#analysis-run').click();
+    await page.waitForFunction(
+      () => window.nicoBrowserCheck.state.analyticsStudio.envelope?.status === 'succeeded',
+    );
+    const studio = await page.evaluate(
+      () => window.nicoBrowserCheck.state.analyticsStudio.envelope,
+    );
+    assert.equal(studio.methodId, 'classification.forest');
+    assert.equal(studio.counts.used, 120);
+    assert.match(studio.datasetHash, /^sha256:[a-f0-9]{64}$/);
+    await layout('studio:results');
+    if (['desktop', 'mobile'].includes(name))
+      await page.screenshot({
+        path: resolve(output, name + '-studio-results.png'),
+        fullPage: true,
+      });
+    await page.evaluate(() => {
+      document.querySelector('#analysis-run').click();
+      document.querySelector('#analysis-cancel').click();
+    });
+    assert.equal(await page.evaluate(() => window.nicoBrowserCheck.state.analysis.busy), false);
+    assert.equal(
+      await page.evaluate(() => window.nicoBrowserCheck.state.analyticsStudio.job.state),
+      'cancelled',
+    );
+    await page.locator('[data-studio-action="disable"]').click();
+    assert.equal(
+      await page.evaluate(() => window.nicoBrowserCheck.state.analyticsStudio.enabled),
+      false,
+    );
+    await page.locator('[data-studio-action="enable"]').click();
+    await page.evaluate(() => {
+      const check = window.nicoBrowserCheck;
+      check.state.user = { id: 'another-test-user' };
+      check.controller.synchronize();
+      check.render();
+    });
+    assert.equal(
+      await page.evaluate(() => window.nicoBrowserCheck.state.analyticsStudio.envelope),
+      null,
+    );
+    assert.equal(
+      await page.evaluate(() => window.nicoBrowserCheck.state.analyticsStudio.enabled),
+      false,
+    );
+    report.checks.push({
+      viewport: name,
+      check: 'Studio versioned result, cancel, fallback and account isolation',
+      passed: true,
+    });
     assert.deepEqual(errors, [], name + ' browser runtime errors');
     report.checks.push({
       viewport: name,
