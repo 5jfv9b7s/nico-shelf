@@ -1,0 +1,7 @@
+node_modules/
+dist/
+coverage/
+.env*
+*.zip
+# Google ownership verification payloads are kept byte-for-byte.
+public/google*.html

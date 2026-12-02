@@ -4547,3 +4547,41 @@ button.scatter-legend-entry:focus-visible {
   line-height: 1.65;
   font-size: 0.8rem;
 }
+
+
+/* Explanatory steps are static; only result-group buttons look actionable. */
+.analysis-forest-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+  padding: 0;
+  list-style: none;
+}
+.analysis-forest-steps > li {
+  min-width: 0;
+  padding: 16px;
+  border-left: 3px solid #6ed7c7;
+  border-radius: 0 8px 8px 0;
+  background: #102536;
+}
+.analysis-forest-steps strong,
+.analysis-forest-steps small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.analysis-forest-steps strong {
+  color: #d7f2ed;
+  font-size: 14px;
+}
+.analysis-forest-steps small {
+  margin-top: 8px;
+  color: #b5c9dc;
+  font-size: 12px;
+  line-height: 1.7;
+}
+@media (max-width: 800px) {
+  .analysis-forest-steps {
+    grid-template-columns: 1fr;
+  }
+}

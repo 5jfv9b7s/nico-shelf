@@ -110,14 +110,7 @@ export function createViewRenderer({ state, renderDialog }) {
   }
   function playlistVoiceMatrix(rows, playlists) {
     if (!playlists.length || !rows.length) return '';
-    const ordered = [...playlists].sort((a, b) => {
-      const am = a.name.match(/(\d+)$/),
-        bm = b.name.match(/(\d+)$/);
-      if (am && bm) return Number(am[1]) - Number(bm[1]);
-      if (am) return -1;
-      if (bm) return 1;
-      return a.name.localeCompare(b.name, 'ja');
-    });
+    const ordered = [...playlists];
     const count = state.voiceVisibleCount === 'all' ? Infinity : (state.voiceVisibleCount ?? 15);
     const voices = voiceStats(rows, state.voiceMode, count).map(([name]) => name);
     const totals = ordered.map(

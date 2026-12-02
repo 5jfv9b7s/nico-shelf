@@ -1,0 +1,59 @@
+name: UI review and source packages
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Format changed source and emit reproducible replacements
+        run: node scripts/emit-ui-formatted.mjs
+      - run: npm run format:check
+      - name: Unit tests (the existing legal-policy mismatch remains visible)
+        id: unit
+        continue-on-error: true
+        run: npm test
+      - run: npm run check:imports
+      - run: npm run build
+      - name: Install isolated browser runner
+        run: |
+          npm install --prefix "${{ runner.temp }}/nico-browser" --ignore-scripts --no-audit --no-fund playwright@1.56.1
+          node "${{ runner.temp }}/nico-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Browser checks with synthetic data only
+        id: browser
+        env:
+          NICO_PLAYWRIGHT_MODULE: ${{ runner.temp }}/nico-browser/node_modules/playwright/index.mjs
+          NICO_BROWSER_OUTPUT: browser-report
+        run: node scripts/browser-smoke.mjs
+      - name: Package complete source and update
+        if: always() && steps.browser.outcome == 'success'
+        env:
+          NICO_UI_BASE: 13be5083b08c7169a1345529f688306800d25e3c
+        run: python3 scripts/package-ui-review.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nico-shelf-v0.27.1-ui-review
+          path: |
+            browser-report/
+            _release/
+          retention-days: 14
+      - name: Preserve unit-test failure status
+        if: always() && steps.unit.outcome != 'success'
+        run: |
+          echo "Unit tests did not all pass. The original privacy-policy assertion is still enabled; review its output."
+          exit 1
