@@ -262,6 +262,12 @@ test('CSV/ARFF use ASCII attributes, preserve missing values, escape formulas/ti
   assert.equal(snapshot.trainingParametersIncluded, false);
   assert.equal(snapshot.classification, undefined);
   assert.ok(!JSON.stringify(snapshot.records).includes('verified_composer'));
+  const d = definition();
+  d.preprocessing.scale = 'standard';
+  const scaled = (await prepareDatasetPreview(rows, options(), d)).preview;
+  const numericCsv = datasetCsv(scaled);
+  assert.match(numericCsv, /,-[0-9]/);
+  assert.ok(!numericCsv.includes('"\'-'));
 });
 test('snapshot hashes include targets and conservative source changes, while exports omit unselected private notes', async () => {
   const rows = studioRows(),
@@ -274,6 +280,28 @@ test('snapshot hashes include targets and conservative source changes, while exp
   assert.ok(datasetCsv(b).includes('class_target'));
   assert.ok(datasetArff(b).includes('@ATTRIBUTE class_target {0,1}'));
   assert.ok(!datasetSnapshotJson(b).includes('NEVER_EXPORT_PRIVATE_NOTE'));
+});
+test('classification exports omit target memberships and use raw features so external cross-validation does not reuse preview fit', async () => {
+  const o = options({
+    method: 'tree',
+    treeTarget: 'playlist',
+    treePlaylist: 'a',
+    features: ['views', 'comments', 'membershipCount'],
+    treeCategories: ['tag'],
+  });
+  const d = definition();
+  d.preprocessing.scale = 'standard';
+  const { preview } = await prepareDatasetPreview(studioRows(), o, d);
+  const map = JSON.parse(datasetColumnMap(preview));
+  assert.ok(map.attributes.every((c) => c.category !== 'playlist' && c.key !== 'membershipCount'));
+  assert.ok(map.attributes.filter((c) => c.category).every((c) => c.category === 'tag'));
+  assert.match(map.numericPolicy, /raw/);
+  const first = preview.records.find((r) => r.id === 'sm1');
+  assert.equal(first.raw.views, 500);
+  assert.notEqual(first.values.views, 500);
+  const csv = datasetCsv(preview);
+  assert.ok(csv.split('\r\n')[1].includes(',500,'));
+  assert.match(datasetArff(preview), /% RAW numeric features/);
 });
 test('invalid dates, unsupported scales, malformed definitions and unsafe payloads fail without substituting defaults', () => {
   for (const change of [

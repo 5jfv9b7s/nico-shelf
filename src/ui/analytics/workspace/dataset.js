@@ -452,7 +452,7 @@ export function datasetWorkspace(state, rows, hero) {
             '<button class="btn subtle" data-dataset-export="' + id + '">' + label + '</button>',
         )
         .join('') +
-      '</div><p>CSV/ARFFは数値列とカテゴリのmulti-hot（最大80列）です。ARFFでは動画ID・タイトルを説明変数から外し、行の動画IDは対応表へ出力します。分類対象は末尾のclass_targetです。属性IDはASCII、名称は対応表へ出力します。欠損はCSVの空欄／ARFFの ?。定義とデータは別ファイルです。相関ルールの同一取引を再現する場合は、分析結果の「分析元CSV／Weka用ARFF」を使ってください。</p><p>' +
+      '</div><p>CSV/ARFFは数値列とカテゴリのmulti-hot（最大80列）です。ARFFでは動画ID・タイトルを説明変数から外し、行の動画IDは対応表へ出力します。分類対象は末尾のclass_targetです。分類用は選択した説明項目だけを元の数値で出力します。外部ツールの交差検証でも補完・標準化・カテゴリ選択を学習側で行ってください。出力のカテゴリ辞書は全体の探索用です。属性IDはASCII、名称は対応表へ出力します。欠損はCSVの空欄／ARFFの ?。定義とデータは別ファイルです。相関ルールの同一取引を再現する場合は、分析結果の「分析元CSV／Weka用ARFF」を使ってください。</p><p>' +
       pr.notes.map(esc).join('<br>') +
       '</p></section>';
   }

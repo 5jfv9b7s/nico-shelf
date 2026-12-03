@@ -300,7 +300,22 @@ try {
       const path = resolve(output, name + '-dataset-' + kind + '.' + extension);
       await download.saveAs(path);
       const content = await readFile(path, 'utf8');
-      if (kind === 'arff') assert.ok(content.includes('@ATTRIBUTE n001 NUMERIC'));
+      if (kind === 'arff') {
+        assert.ok(content.includes('@ATTRIBUTE n001 NUMERIC'));
+        assert.ok(content.includes('@ATTRIBUTE class_target {0,1}'));
+        const data = content.split('@DATA\n')[1].trim().split('\n');
+        assert.equal(data.length, preview.counts.scoped);
+        assert.ok(
+          data.every((line) => line.split(',').every((v) => v === '?' || Number(v) >= 0)),
+          'classification ARFF must export raw nonnegative numeric features',
+        );
+      }
+      if (kind === 'map')
+        assert.ok(
+          JSON.parse(content).attributes.every(
+            (a) => a.category !== 'playlist' && a.key !== 'membershipCount',
+          ),
+        );
       if (kind === 'definition') assert.equal(JSON.parse(content).records, undefined);
       if (kind === 'json') assert.equal(JSON.parse(content).trainingParametersIncluded, false);
     }
