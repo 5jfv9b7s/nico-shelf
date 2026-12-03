@@ -300,7 +300,7 @@ export function datasetWorkspace(state, rows, hero) {
     '<button class="btn subtle" data-studio-action="analysis">この設定で分析画面へ</button><button class="btn subtle" id="dataset-reset">追加条件をリセット</button></div><p role="status" aria-live="polite">' +
     (a.busy
       ? 'ブラウザ内で集計しています。'
-      : '設定を変えたらプレビューを更新してください。データは端末へ保存しません。') +
+      : '設定を変えたらプレビューを更新してください。データは端末へ自動保存しません。') +
     '</p>';
   if (state.analyticsStudio.previewError)
     body +=
