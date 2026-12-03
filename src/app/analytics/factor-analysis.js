@@ -277,7 +277,7 @@ export function fitFactorAnalysis(
 
 export function factorAnalysis(rows, options) {
   const keys = validateFeatures(options.features, 3),
-    data = completeData(rows, keys, options.logCounts);
+    data = completeData(rows, keys, options.logCounts, options.datasetPreprocess);
   const fitted = fitFactorAnalysis(data.values, {
     count: Number(options.factorCount),
     rotation: options.factorRotation,

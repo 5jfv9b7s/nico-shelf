@@ -1,3 +1,14 @@
+import { datasetDefaults } from './analytics/datasets/definition.js';
+import { fixedScaling } from './analytics/datasets/processing.js';
+import {
+  datasetCsv,
+  datasetArff,
+  datasetColumnMap,
+  datasetDefinitionJson,
+  datasetSnapshotJson,
+} from './analytics/datasets/export.js';
+import { ALL_METRICS } from './analytics/datasets/derived.js';
+import { csvCell } from './csv-export.js';
 import { bindAnalysisJob } from './analytics/runtime/worker-client.js';
 import { studioDefaults } from './analytics/core/workspace-state.js';
 import { buildLibraryRows } from './library.js';
@@ -42,7 +53,12 @@ export function createAnalysisController({
     state.analysis.error = '';
     state.analysis.selection = null;
     state.analysis.treeExpansion = {};
-    if (state.analyticsStudio) state.analyticsStudio.envelope = null;
+    if (state.analyticsStudio) {
+      state.analyticsStudio.envelope = null;
+      state.analyticsStudio.preview = null;
+      state.analyticsStudio.previewError = '';
+      state.analyticsStudio.previewPage = 0;
+    }
   }
   function synchronize() {
     if (owner !== state.user?.id) {
@@ -90,7 +106,7 @@ export function createAnalysisController({
     if (focusSelector) root.querySelector?.(focusSelector)?.focus({ preventScroll: true });
     if (showSongs) revealTreePanel('analysis-selection');
   }
-  function execute() {
+  function execute(purpose = 'analysis') {
     synchronize();
     if (!state.user) return;
     clear();
@@ -113,6 +129,8 @@ export function createAnalysisController({
         studio,
         rows: buildLibraryRows(state.library),
         options,
+        datasetDefinition: studio ? state.analyticsStudio.dataset : null,
+        purpose,
         onProgress(progress) {
           if (!current() || !state.analyticsStudio) return;
           state.analyticsStudio.job.phase = progress?.phase === 'running' ? 'running' : 'preparing';
@@ -120,7 +138,8 @@ export function createAnalysisController({
         onResult(result, envelope) {
           if (!current()) return;
           state.analysis.busy = false;
-          state.analysis.result = result || null;
+          if (purpose === 'preview') state.analyticsStudio.preview = result;
+          else state.analysis.result = result || null;
           state.analysis.error = '';
           if (state.analyticsStudio) {
             state.analyticsStudio.envelope = envelope;
@@ -137,15 +156,18 @@ export function createAnalysisController({
         onError(message) {
           if (!current()) return;
           cancel();
-          state.analysis.error = message;
+          if (purpose === 'preview') state.analyticsStudio.previewError = message;
+          else state.analysis.error = message;
           if (state.analyticsStudio?.job) state.analyticsStudio.job.state = 'failed';
           if (state.view === 'analysis') render();
         },
       });
     } catch {
       cancel();
-      state.analysis.error =
+      const message =
         'この環境では分析用の処理を開始できません。ブラウザを更新して試してください。';
+      if (purpose === 'preview') state.analyticsStudio.previewError = message;
+      else state.analysis.error = message;
     }
     render();
   }
@@ -157,18 +179,104 @@ export function createAnalysisController({
       const action = button.dataset.studioAction,
         preset = button.dataset.studioPreset;
       if (preset && !Object.hasOwn(ANALYSIS_METHODS, preset)) return;
-      if (!preset && !['enable', 'disable', 'home'].includes(action)) return;
-      clear();
+      if (!preset && !['enable', 'disable', 'home', 'dataset', 'analysis'].includes(action)) return;
+      if (['dataset', 'home', 'analysis'].includes(action)) cancel();
+      else clear();
       state.analyticsStudio ||= studioDefaults();
       state.analyticsStudio.enabled = action !== 'disable';
-      state.analyticsStudio.page = preset ? 'analysis' : 'home';
-      if (preset) state.analysis.method = preset;
+      state.analyticsStudio.page =
+        preset || action === 'analysis' ? 'analysis' : action === 'dataset' ? 'dataset' : 'home';
+      if (action === 'dataset') state.analyticsStudio.dataset ||= datasetDefaults();
+      if (action === 'disable') {
+        state.analyticsStudio.dataset = null;
+        state.analysis.features = state.analysis.features.filter((k) => Object.hasOwn(METRICS, k));
+        if (!Object.hasOwn(METRICS, state.analysis.x)) state.analysis.x = 'views';
+        if (!Object.hasOwn(METRICS, state.analysis.y)) state.analysis.y = 'mylists';
+      }
+      if (preset) {
+        state.analysis.method = preset;
+        if (state.analyticsStudio.dataset && fixedScaling(preset))
+          state.analyticsStudio.dataset.preprocessing.scale = 'method';
+        if (state.analyticsStudio.dataset && preset === 'rules') {
+          state.analyticsStudio.dataset.preprocessing.missing = 'method';
+          state.analyticsStudio.dataset.preprocessing.transform = 'method';
+        }
+      }
       render();
       const heading = root.querySelector?.('h1');
       if (heading) {
         heading.tabIndex = -1;
         heading.focus?.({ preventScroll: true });
       }
+      return;
+    }
+    if (button.id === 'dataset-preview') return execute('preview');
+    if (button.id === 'dataset-reset') {
+      clear();
+      state.analyticsStudio.dataset = datasetDefaults();
+      return render();
+    }
+    if (button.dataset.datasetPage !== undefined) {
+      const page = Number(button.dataset.datasetPage),
+        count =
+          state.analyticsStudio.preview?.audit.length ||
+          state.analyticsStudio.envelope?.artifacts.find((a) => a.type === 'dataset-audit')?.data
+            .audit.length ||
+          0;
+      if (Number.isInteger(page) && page >= 0 && page < Math.ceil(count / 20))
+        state.analyticsStudio.previewPage = page;
+      return render();
+    }
+    if (button.dataset.datasetExport) {
+      synchronize();
+      const audit = state.analyticsStudio?.envelope?.artifacts.find(
+        (a) => a.type === 'dataset-audit',
+      )?.data;
+      if (button.dataset.datasetExport === 'audit' && audit) {
+        const content = [
+          ['video_id', 'title', 'use', 'reason'],
+          ...audit.audit.map((a) => [a.id, a.title, a.use, a.reason]),
+        ]
+          .map((r) => r.map(csvCell).join(','))
+          .join('\r\n');
+        const url = URL.createObjectURL(
+          new Blob(['\uFEFF' + content], { type: 'text/csv;charset=utf-8' }),
+        );
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'nico-shelf-analysis-input-audit.csv';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        return;
+      }
+      const p = state.analyticsStudio?.preview;
+      if (!p) return render();
+      const exporters = {
+        csv: datasetCsv,
+        arff: datasetArff,
+        map: datasetColumnMap,
+        definition: datasetDefinitionJson,
+        json: datasetSnapshotJson,
+      };
+      const key = button.dataset.datasetExport;
+      if (!Object.hasOwn(exporters, key)) return;
+      const content = exporters[key](p),
+        extension = key === 'csv' || key === 'arff' ? key : 'json';
+      const url = URL.createObjectURL(
+        new Blob([content], {
+          type:
+            key === 'csv'
+              ? 'text/csv;charset=utf-8'
+              : extension === 'json'
+                ? 'application/json;charset=utf-8'
+                : 'text/plain;charset=utf-8',
+        }),
+      );
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'nico-shelf-dataset-' + key + '.' + extension;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
       return;
     }
     if (button.id === 'analysis-run') return execute();
@@ -211,11 +319,26 @@ export function createAnalysisController({
       try {
         const arff = button.id === 'analysis-source-arff';
         const source = button.id !== 'analysis-export';
-        const content = arff
+        let content = arff
           ? ruleSourceArff(result)
           : source
             ? ruleSourceCsv(result)
             : analysisCsv(result);
+        const dataset = state.analyticsStudio?.envelope?.artifacts.find(
+          (a) => a.type === 'dataset-audit',
+        )?.data;
+        if (dataset && !source)
+          content =
+            [
+              ['データセット', dataset.definition.name],
+              ['データハッシュ', dataset.hash],
+              ['追加前処理', JSON.stringify(dataset.definition.preprocessing)],
+              ['基準日UTC', dataset.definition.referenceDate],
+            ]
+              .map((r) => r.map(csvCell).join(','))
+              .join('\r\n') +
+            '\r\n' +
+            content;
         const url = URL.createObjectURL(
           new Blob([content], {
             type: arff ? 'text/plain;charset=utf-8' : 'text/csv;charset=utf-8',
@@ -239,6 +362,12 @@ export function createAnalysisController({
     ) {
       clear();
       state.analysis.method = button.dataset.analysisMethod;
+      if (state.analyticsStudio?.dataset && fixedScaling(state.analysis.method))
+        state.analyticsStudio.dataset.preprocessing.scale = 'method';
+      if (state.analyticsStudio?.dataset && state.analysis.method === 'rules') {
+        state.analyticsStudio.dataset.preprocessing.missing = 'method';
+        state.analyticsStudio.dataset.preprocessing.transform = 'method';
+      }
       return render();
     }
     if (button.dataset.analysisNode !== undefined) {
@@ -289,7 +418,33 @@ export function createAnalysisController({
   );
   root.addEventListener('change', (event) => {
     const input = event.target;
-    if (!input.dataset.analysisField || !state.user) return;
+    if (!state.user) return;
+    if (input.dataset.datasetField || input.dataset.datasetMethod) {
+      synchronize();
+      clear();
+      const studio = state.analyticsStudio;
+      if (!studio?.enabled || !studio.dataset) return;
+      if (input.dataset.datasetMethod) {
+        if (!Object.hasOwn(ANALYSIS_METHODS, input.value)) return;
+        state.analysis.method = input.value;
+        if (fixedScaling(input.value)) studio.dataset.preprocessing.scale = 'method';
+        if (input.value === 'rules') {
+          studio.dataset.preprocessing.missing = 'method';
+          studio.dataset.preprocessing.transform = 'method';
+        }
+      } else {
+        const parts = input.dataset.datasetField.split('.');
+        const target = parts.length === 2 ? studio.dataset[parts[0]] : studio.dataset;
+        const key = parts.at(-1);
+        if (!target || !Object.hasOwn(target, key)) return;
+        target[key] = ['categoryMin', 'categoryLimit', 'binCount'].includes(key)
+          ? Number(input.value)
+          : input.value;
+      }
+      render();
+      return;
+    }
+    if (!input.dataset.analysisField) return;
     const field = input.dataset.analysisField;
     const allowed = [
       'playlist',
@@ -360,7 +515,13 @@ export function createAnalysisController({
     } else if (field === 'features' || field === 'ruleFields' || field === 'treeCategories') {
       const chosen = new Set(state.analysis[field]);
       const catalog =
-        field === 'features' ? METRICS : field === 'treeCategories' ? TREE_CATEGORIES : RULE_FIELDS;
+        field === 'features'
+          ? state.analyticsStudio?.dataset
+            ? ALL_METRICS
+            : METRICS
+          : field === 'treeCategories'
+            ? TREE_CATEGORIES
+            : RULE_FIELDS;
       if (Object.hasOwn(catalog, input.value))
         input.checked ? chosen.add(input.value) : chosen.delete(input.value);
       state.analysis[field] = [...chosen];

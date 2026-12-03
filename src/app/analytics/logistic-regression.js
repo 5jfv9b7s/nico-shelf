@@ -118,7 +118,10 @@ export function fitLogistic(
 }
 
 function analysisValue(value, feature, logCounts) {
-  return logCounts && feature.type === 'numeric' && COUNT_METRICS.has(feature.key)
+  return !feature.preprocessing &&
+    logCounts &&
+    feature.type === 'numeric' &&
+    COUNT_METRICS.has(feature.key)
     ? Math.log1p(value)
     : value;
 }

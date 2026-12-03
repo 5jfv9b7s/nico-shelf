@@ -65,7 +65,7 @@ function probabilities(point) {
 }
 export function gmmResult(r, { panel, table }, selection) {
   const k = r.groups.length,
-    label = (key) => metricLabel(key, r.options.logCounts);
+    label = (key) => metricLabel(key, r.options.logCounts, r.options.datasetPreprocess);
   const summary = panel(
     'EMで推定した混合ガウスモデル',
     '<div class="analysis-classification-metrics">' +

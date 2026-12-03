@@ -38,7 +38,9 @@ export function factorControls(a, select) {
 }
 
 export function factorResult(r, { panel, table }) {
-  const labels = r.keys.map((key) => metricLabel(key, r.options.logCounts));
+  const labels = r.keys.map((key) =>
+    metricLabel(key, r.options.logCounts, r.options.datasetPreprocess),
+  );
   const names = Array.from({ length: r.count }, (_, i) => 'F' + (i + 1));
   const rotation =
     r.options.factorRotation === 'varimax' ? 'Varimax（直交回転・Kaiser正規化なし）' : '回転なし';

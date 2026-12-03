@@ -1,0 +1,24 @@
+{
+  "node": "v24.22.3",
+  "scope": "One synthetic pass per size on one host; preview, derived columns and SHA-256 only; not a device guarantee or model calculation benchmark",
+  "results": [
+    {
+      "n": 1200,
+      "elapsedMs": 208.934514,
+      "previewJsonBytes": 645469,
+      "records": 1200
+    },
+    {
+      "n": 3000,
+      "elapsedMs": 331.50965199999996,
+      "previewJsonBytes": 1605730,
+      "records": 3000
+    },
+    {
+      "n": 10000,
+      "elapsedMs": 1401.9303479999999,
+      "previewJsonBytes": 5341974,
+      "records": 10000
+    }
+  ]
+}

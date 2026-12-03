@@ -14,7 +14,7 @@ export function studioToolbar(state) {
   return (
     '<div class="studio-toolbar">' +
     (state.analyticsStudio?.enabled
-      ? '<button type="button" class="btn subtle" data-studio-action="home">分析ホーム</button><button type="button" class="btn subtle" data-studio-action="disable">従来の表示に戻す</button>'
+      ? '<button type="button" class="btn subtle" data-studio-action="home">分析ホーム</button><button type="button" class="btn subtle" data-studio-action="dataset">データセット編集</button><button type="button" class="btn subtle" data-studio-action="disable">従来の表示に戻す</button>'
       : '<button type="button" class="btn subtle" data-studio-action="enable">目的から選ぶ（新しい分析ホーム）</button>') +
     '</div>'
   );
@@ -28,7 +28,9 @@ export function studioHome(state, rows, hero) {
       '何を知りたいですか？',
       '今あるライブラリから、分析の目的を選んで始める。',
     ) +
-    '<section class="panel studio-home"><div class="studio-summary"><div><span>現在の対象</span><strong>' +
+    '<section class="panel studio-home"><p><button type="button" class="btn primary" data-studio-action="dataset">対象・変数・前処理を編集する</button></p><div class="studio-summary"><div><span>' +
+    (state.analyticsStudio.dataset ? '基本条件の対象（追加絞り込み前）' : '現在の対象') +
+    '</span><strong>' +
     scope.rows.length +
     '<small>曲</small></strong></div><div><span>重複・範囲外・利用不可の除外</span><strong>' +
     excluded +
@@ -60,7 +62,7 @@ export function studioHome(state, rows, hero) {
         '</button>',
     ).join('') +
     '</div>' +
-    '<p class="analysis-description">計算はこのブラウザ内で行います。この版は分析ホームと共通基盤までです。データセット保存・履歴・モデル比較は次の段階で追加します。</p>' +
+    '<p class="analysis-description">計算はこのブラウザ内で行います。データセットを編集して入力や除外理由を確認できます。端末への保存・履歴・モデル比較は次の段階で追加します。</p>' +
     '<button type="button" class="btn subtle" data-studio-action="disable">従来の表示に戻す</button></section>'
   );
 }

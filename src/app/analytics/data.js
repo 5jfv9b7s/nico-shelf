@@ -1,3 +1,5 @@
+import { analysisMetricValue, ALL_METRICS } from './datasets/derived.js';
+import { fitMatrix } from './datasets/processing.js';
 import { METHOD_CATALOG } from './methods/catalog.js';
 import { SCATTER_METRICS, metricValue } from '../scatter.js';
 import { scatterExclusionReason } from '../scatter-availability.js';
@@ -117,22 +119,29 @@ export function eligibleRows(rows, options = {}) {
 }
 
 export function valueFor(video, key, logCounts = true) {
-  const value = metricValue(video, key);
+  const value = analysisMetricValue(video, key);
   return value === null ? null : logCounts && COUNT_METRICS.has(key) ? Math.log1p(value) : value;
 }
-export function metricLabel(key, logCounts = true) {
+export function metricLabel(key, logCounts = true, preprocessing = null) {
   return (
-    (SCATTER_METRICS[key]?.label || key) +
-    (logCounts && COUNT_METRICS.has(key) ? ' [ln(1+件数)]' : '')
+    (ALL_METRICS[key]?.label || key) +
+    (logCounts && COUNT_METRICS.has(key) ? ' [ln(1+件数)]' : '') +
+    (preprocessing?.scale && preprocessing.scale !== 'method'
+      ? ' [' + preprocessing.scale + ']'
+      : '')
   );
 }
 export function validateFeatures(keys, minimum = 1) {
   const unique = [...new Set(keys || [])];
-  if (unique.length < minimum || unique.length > 11 || unique.some((key) => !SCATTER_METRICS[key]))
-    throw new Error('分析項目を' + minimum + '〜11個選択してください');
+  if (
+    unique.length < minimum ||
+    unique.length > 13 ||
+    unique.some((key) => !Object.hasOwn(ALL_METRICS, key))
+  )
+    throw new Error('分析項目を' + minimum + '〜13個選択してください');
   return unique;
 }
-export function completeData(rows, keys, logCounts = true) {
+export function completeData(rows, keys, logCounts = true, preprocessing = null) {
   validateFeatures(keys);
   const videos = [],
     values = [];
@@ -145,9 +154,14 @@ export function completeData(rows, keys, logCounts = true) {
   }
   return {
     videos,
-    values,
+    values:
+      preprocessing?.scale && preprocessing.scale !== 'method' && values.length
+        ? fitMatrix(values, preprocessing).values
+        : values,
     n: values.length,
     missing: rows.length - values.length,
     keys,
   };
 }
+
+export { ALL_METRICS };

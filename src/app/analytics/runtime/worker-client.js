@@ -4,7 +4,18 @@ import { unwrapStudioResult } from '../compat/v027.js';
 /** One active worker per client. terminate remains the cancellation primitive. */
 export function bindAnalysisJob(
   worker,
-  { id, jobId, studio, rows, options, onResult, onError, onProgress = () => {} },
+  {
+    id,
+    jobId,
+    studio,
+    rows,
+    options,
+    datasetDefinition,
+    purpose = 'analysis',
+    onResult,
+    onError,
+    onProgress = () => {},
+  },
 ) {
   let active = true,
     state = 'running';
@@ -29,7 +40,23 @@ export function bindAnalysisJob(
       finish('failed');
       return onError(data.payload?.message || '分析を完了できませんでした');
     }
-    if (data.type !== 'result') return;
+    if (purpose === 'preview' && data.type === 'preview-result') {
+      const p = data.payload;
+      if (
+        !p ||
+        p.schemaVersion !== 1 ||
+        !Array.isArray(p.records) ||
+        !Array.isArray(p.audit) ||
+        !Array.isArray(p.columns) ||
+        !/^sha256:[a-f0-9]{64}$/.test(p.hash || '')
+      ) {
+        finish('failed');
+        return onError('プレビューの形式を確認できませんでした');
+      }
+      finish('succeeded');
+      return onResult(p, null);
+    }
+    if (data.type !== 'result' || purpose === 'preview') return;
     try {
       const envelope = validateEnvelope(data.payload);
       if (
@@ -54,7 +81,13 @@ export function bindAnalysisJob(
   };
   worker.postMessage(
     studio
-      ? { schemaVersion: 1, jobId, ownerGeneration: id, type: 'start', payload: { rows, options } }
+      ? {
+          schemaVersion: 1,
+          jobId,
+          ownerGeneration: id,
+          type: purpose === 'preview' ? 'preview' : 'start',
+          payload: { rows, options, ...(datasetDefinition ? { datasetDefinition } : {}) },
+        }
       : { id, rows, options },
   );
   return {

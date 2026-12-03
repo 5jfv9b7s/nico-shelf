@@ -1,3 +1,5 @@
+import { ALL_METRICS, analysisMetricValue, blockedDatasetFeatures } from './datasets/derived.js';
+import { fitColumn, transformColumn } from './datasets/processing.js';
 import { blockedLegacyFeatures } from './core/leakage.js';
 import { canonicalVoices, genreLabels, moodLabels } from '../../discovery.js';
 import { array } from '../../lib.js';
@@ -55,7 +57,7 @@ export function targetRecords(rows, options) {
   };
 }
 
-function numeric(row, key) {
+export function classificationNumeric(row, key) {
   const rates = { mylistRate: 'mylists', commentRate: 'comments', likeRate: 'likes' };
   if (rates[key] && (!validCount(row.views) || !validCount(row[rates[key]]))) return null;
   if (key === 'rating' && !validCount(row.userMeta?.rating)) return null;
@@ -69,7 +71,7 @@ function numeric(row, key) {
       : null;
   if (['views', 'comments', 'mylists', 'likes', 'duration'].includes(key) && !validCount(row[key]))
     return null;
-  return metricValue(row, key);
+  return analysisMetricValue(row, key);
 }
 function categoryItems(row, fields) {
   const items = new Map();
@@ -100,11 +102,11 @@ function categoryItems(row, fields) {
 
 /** Every fold fits its own numeric medians and categorical vocabulary on training rows only. */
 export function fitTreeFeatures(records, options) {
-  const blocked = blockedTreeFeatures(options.treeTarget);
+  const blocked = blockedDatasetFeatures(options.treeTarget);
   if (!Array.isArray(options.features) || !Array.isArray(options.treeCategories))
     throw new Error('説明変数を選択してください');
   if (
-    options.features.some((key) => !Object.hasOwn(SCATTER_METRICS, key)) ||
+    options.features.some((key) => !Object.hasOwn(ALL_METRICS, key)) ||
     options.treeCategories.some((key) => !Object.hasOwn(TREE_CATEGORIES, key))
   )
     throw new Error('説明変数が不正です');
@@ -116,23 +118,48 @@ export function fitTreeFeatures(records, options) {
     dropped = [];
   for (const key of keys) {
     const values = records
-      .map((r) => numeric(r.row, key))
+      .map((r) => classificationNumeric(r.row, key))
       .filter((v) => v !== null && Number.isFinite(v))
       .sort((a, b) => a - b);
     if (!values.length || values[0] === values.at(-1)) {
-      dropped.push(SCATTER_METRICS[key].label);
+      dropped.push(ALL_METRICS[key].label);
       continue;
     }
     const middle = Math.floor(values.length / 2);
     const median = values.length % 2 ? values[middle] : values[middle - 1] / 2 + values[middle] / 2;
     features.push({
       key,
-      label: SCATTER_METRICS[key].label,
-      unit: SCATTER_METRICS[key].unit,
+      label: ALL_METRICS[key].label,
+      unit: ALL_METRICS[key].unit,
       type: 'numeric',
       median,
+      ...(options.datasetPreprocess &&
+      (options.datasetPreprocess.scale !== 'method' ||
+        options.datasetPreprocess.transform !== 'method')
+        ? {
+            preprocessing: fitColumn(
+              records.map((r) => classificationNumeric(r.row, key) ?? median),
+              {
+                scale: options.datasetPreprocess.scale,
+                log:
+                  options.datasetPreprocess.transform === 'log-counts' &&
+                  ['views', 'comments', 'mylists', 'likes'].includes(key),
+              },
+            ),
+          }
+        : {}),
     });
   }
+  for (const f of features)
+    if (f.preprocessing) {
+      const p = options.datasetPreprocess;
+      f.rawUnit = f.unit;
+      f.label +=
+        (f.preprocessing.log ? ' [ln(1+件数)]' : '') +
+        (p.scale !== 'method' ? ' [' + p.scale + ']' : '');
+      if (p.scale !== 'method') f.unit = p.scale;
+      else if (f.preprocessing.log) f.unit = 'ln(1+件数)';
+    }
   const catalog = new Map();
   for (const { row } of records)
     for (const [key, item] of categoryItems(row, fields)) {
@@ -140,14 +167,17 @@ export function fitTreeFeatures(records, options) {
       catalog.get(key).count++;
     }
   const candidates = [...catalog.values()]
-    .filter((item) => item.count >= 3 && item.count < records.length)
+    .filter(
+      (item) =>
+        item.count >= (options.datasetPreprocess?.categoryMin ?? 3) && item.count < records.length,
+    )
     .sort((a, b) => b.count - a.count || a.key.localeCompare(b.key));
-  features.push(...candidates.slice(0, 40));
+  features.push(...candidates.slice(0, options.datasetPreprocess?.categoryLimit ?? 40));
   return {
     features,
     fields,
     dropped,
-    omitted: Math.max(0, candidates.length - 40),
+    omitted: Math.max(0, candidates.length - (options.datasetPreprocess?.categoryLimit ?? 40)),
     blocked: options.features.filter((key) => blocked.includes(key)),
   };
 }
@@ -158,10 +188,10 @@ export function transformTreeFeatures(records, fitted) {
     const categories = categoryItems(row, fitted.fields);
     return fitted.features.map((feature) => {
       if (feature.type === 'category') return categories.has(feature.key) ? 1 : 0;
-      const value = numeric(row, feature.key);
-      if (value !== null && Number.isFinite(value)) return value;
-      imputed++;
-      return feature.median;
+      const value = classificationNumeric(row, feature.key);
+      if (value === null || !Number.isFinite(value)) imputed++;
+      const filled = value !== null && Number.isFinite(value) ? value : feature.median;
+      return feature.preprocessing ? transformColumn(filled, feature.preprocessing) : filled;
     });
   });
   return { values, imputed };

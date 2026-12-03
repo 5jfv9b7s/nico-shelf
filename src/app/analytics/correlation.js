@@ -1,3 +1,4 @@
+import { fitColumn, transformColumn } from './datasets/processing.js';
 import { valueFor, validateFeatures } from './data.js';
 import { correlation, ranks } from './numeric.js';
 
@@ -5,7 +6,12 @@ import { correlation, ranks } from './numeric.js';
 export function correlationMatrix(rows, options) {
   const keys = validateFeatures(options.features, 2);
   const ranked = options.correlation !== 'pearson';
-  const columns = keys.map((key) => rows.map((video) => valueFor(video, key, options.logCounts)));
+  const columns = keys.map((key) => {
+    const values = rows.map((video) => valueFor(video, key, options.logCounts));
+    if (!options.datasetPreprocess || options.datasetPreprocess.scale === 'method') return values;
+    const fit = fitColumn(values, options.datasetPreprocess);
+    return values.map((v) => transformColumn(v, fit));
+  });
   const cells = columns.map((left) =>
     columns.map((right) => {
       const a = [],

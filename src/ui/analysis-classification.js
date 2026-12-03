@@ -90,7 +90,7 @@ export function classificationCategoryControls(a) {
           '</span></label>',
       )
       .join('') +
-    '<p class="analysis-description">学習用の曲で3回以上観測した項目の頻度上位40個を使います。各分割の中で選び直します。タグや分類の未観測は、実際にその特徴がないことを保証しません。</p></fieldset>';
+    '<p class="analysis-description">標準では学習用の曲で3回以上観測した項目の頻度上位40個を使います（データセット編集で変更可）。各分割の中で選び直します。タグや分類の未観測は、実際にその特徴がないことを保証しません。</p></fieldset>';
   return categories;
 }
 
