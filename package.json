@@ -1,6 +1,6 @@
 {
   "name": "nico-shelf-web",
-  "version": "0.28.0",
+  "version": "0.29.0",
   "private": true,
   "type": "module",
   "description": "NICO SHELF — private, multi-user NicoNico playlist library",

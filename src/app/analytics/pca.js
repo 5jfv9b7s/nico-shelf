@@ -34,7 +34,7 @@ export function principalComponents(values) {
 
 export function pcaAnalysis(rows, options) {
   const keys = validateFeatures(options.features, 2);
-  const data = completeData(rows, keys, options.logCounts);
+  const data = completeData(rows, keys, options.logCounts, options.datasetPreprocess);
   const pca = principalComponents(data.values);
   return {
     method: 'pca',

@@ -1,5 +1,5 @@
 import { esc } from '../lib.js';
-import { METRICS } from '../app/analytics/data.js';
+import { ALL_METRICS as METRICS } from '../app/analytics/data.js';
 import { number, percent } from './analysis-charts.js';
 import {
   classificationTargetControls,

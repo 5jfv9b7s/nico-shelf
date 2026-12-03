@@ -1,3 +1,6 @@
+import { prepareDatasetPreview } from '../datasets/preview.js';
+import { methodUse } from '../datasets/builder.js';
+import { legacyResult } from '../compat/v027.js';
 import { runAnalysis } from '../engine.js';
 import { normalizeLegacyOptions } from '../compat/v027.js';
 import { registeredMethod } from '../methods/registry.js';
@@ -34,13 +37,24 @@ export async function runStudioAnalysis(rows, input, context) {
   options = structuredClone(options);
   const prepared = prepareDataset(rows);
   context.reportProgress?.({ phase: 'preparing', completedUnits: 0, totalUnits: 1 });
-  const hash = await fingerprintPrepared(prepared);
+  const built = input.datasetDefinition
+    ? await prepareDatasetPreview(prepared.rows, options, input.datasetDefinition)
+    : null;
+  const hash = built ? built.preview.hash : await fingerprintPrepared(prepared);
   if (context.datasetHash && context.datasetHash !== hash)
     throw new AnalysisError('DATASET_CHANGED', '指定されたデータと内容が一致しません');
   context.reportProgress?.({ phase: 'running', completedUnits: 0, totalUnits: 1 });
   let result;
   try {
-    result = runAnalysis(prepared.rows, options);
+    if (built) {
+      const d = built.dataset;
+      const source = {
+        rows: d.rows,
+        total: rows.length,
+        excluded: { duplicate: 0, scope: 0, deleted: 0, private: 0, unconfirmed: 0, ...d.excluded },
+      };
+      result = legacyResult(method.run(d.rows, d.options), source, d.options);
+    } else result = runAnalysis(prepared.rows, options);
   } catch (error) {
     if (error?.constructor === Error) throw new AnalysisError('METHOD_INPUT', error.message);
     throw error;
@@ -75,6 +89,22 @@ export async function runStudioAnalysis(rows, input, context) {
         .map(([key]) => [key, '分母が0、または計算に必要な分類がそろっていません']),
     ),
     artifacts: [
+      ...(built
+        ? [
+            {
+              type: 'dataset-audit',
+              schemaVersion: 1,
+              data: {
+                definition: built.dataset.definition,
+                hash,
+                keys: built.dataset.keys,
+                blocked: built.dataset.blocked,
+                audit: methodUse(built.dataset, result),
+                notes: built.preview.notes,
+              },
+            },
+          ]
+        : []),
       { type: 'legacy-result', schemaVersion: 1, data: result },
       {
         type: method.outputTypes[0],

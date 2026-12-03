@@ -1,5 +1,5 @@
 import { esc } from '../lib.js';
-import { METRICS } from '../app/analytics/data.js';
+import { ALL_METRICS as METRICS } from '../app/analytics/data.js';
 import { blockedTreeFeatures } from '../app/analytics/classification-data.js';
 import { percent } from './analysis-charts.js';
 import { decisionTreeDiagram } from './decision-tree-diagram.js';
@@ -107,9 +107,11 @@ export function treeResult(r, { panel, table }, expansion = {}, selection = null
       r.features.length +
       '個 ／ 数値の欠損補完 ' +
       r.imputed +
-      'セル ／ 上位40個から省略した分類項目 ' +
+      'セル ／ 設定上限から省略した分類項目 ' +
       r.omittedCategories +
-      '個。数値の欠損は学習用の中央値で補完します。数値に対数変換は使いません。</p>' +
+      (r.options.datasetPreprocess
+        ? '個。数値はデータセット指定の前処理を使用し、欠損は学習用の中央値で補完します。</p>'
+        : '個。数値の欠損は学習用の中央値で補完します。数値に対数変換は使いません。</p>') +
       (r.blocked.length
         ? '<p class="analysis-description">分類対象から直接分かるため除外：' +
           esc(r.blocked.map((key) => METRICS[key].label).join('、')) +

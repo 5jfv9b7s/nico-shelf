@@ -10,7 +10,7 @@ export function gaussianMixtureAnalysis(
 ) {
   const keys = validateFeatures(options.features, 2),
     k = Number(options.k);
-  const data = completeData(rows, keys, options.logCounts);
+  const data = completeData(rows, keys, options.logCounts, options.datasetPreprocess);
   if (data.n < 20 || data.n > 10000)
     throw new Error('EMは全項目がそろう20〜10000曲で分析してください');
   const order = data.videos

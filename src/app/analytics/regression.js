@@ -74,7 +74,12 @@ export function regressionAnalysis(rows, options, multiple = false) {
     : validateFeatures([options.x]);
   if (predictors.includes(options.y))
     throw new Error('目的変数と説明変数は別の項目を選択してください');
-  const data = completeData(rows, [...predictors, options.y], options.logCounts);
+  const data = completeData(
+    rows,
+    [...predictors, options.y],
+    options.logCounts,
+    options.datasetPreprocess,
+  );
   const values = data.values.map((row) => row.slice(0, -1));
   const target = data.values.map((row) => row.at(-1));
   const fit = fitOLS(values, target);

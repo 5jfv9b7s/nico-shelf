@@ -1,5 +1,5 @@
 import { esc } from '../lib.js';
-import { METRICS } from '../app/analytics/data.js';
+import { ALL_METRICS as METRICS } from '../app/analytics/data.js';
 import { number, percent } from './analysis-charts.js';
 import {
   classificationTargetControls,
@@ -171,7 +171,9 @@ export function forestResult(r, { panel, table }, selection) {
           esc(r.dropped.join('、')) +
           '</p>'
         : '') +
-      '<p class="analysis-description">数値は元の尺度、欠損は学習側の中央値です。カテゴリの選択も学習側だけで決めます。各木は学習側と同じ件数を復元抽出し、最小葉件数には重複を含みます。候補だけで分割できない場合は別の項目も試します。クラス重み・OOB評価・確率の校正は使用しません。</p>',
+      '<p class="analysis-description">' +
+      (r.options.datasetPreprocess ? '数値はデータセット指定の前処理、' : '数値は元の尺度、') +
+      '欠損は学習側の中央値です。カテゴリの選択も学習側だけで決めます。各木は学習側と同じ件数を復元抽出し、最小葉件数には重複を含みます。候補だけで分割できない場合は別の項目も試します。クラス重み・OOB評価・確率の校正は使用しません。</p>',
   );
   return (
     warnings +

@@ -13,7 +13,14 @@ export function forestCsvRows(r) {
     ['枝刈りα', 0],
     ['説明用モデルのシード', r.model.seed],
     ['分割数', r.folds],
-    ['前処理', '数値は元の尺度。補完中央値・分類項目の選択は各分割の学習側だけで決定'],
+    [
+      '前処理',
+      r.options.datasetPreprocess
+        ? '数値は指定前処理。' +
+          JSON.stringify(r.options.datasetPreprocess) +
+          '。補完・カテゴリ・尺度は各foldの学習側だけで決定'
+        : '数値は元の尺度。補完中央値・分類項目の選択は各分割の学習側だけで決定',
+    ],
     ['判定', '各木の葉の対象割合の平均が0.5超なら対象。同点は対象外。校正済み確率ではない'],
     ['除外した直接の説明項目', r.blocked.join(' / ')],
     ['全曲で欠損のみ・一定値のため除外', r.dropped.join(' / ')],

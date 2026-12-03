@@ -1,3 +1,4 @@
+import { datasetWorkspace, datasetResultNote } from './analytics/workspace/dataset.js';
 import { studioHome, studioToolbar } from './analytics/workspace/home.js';
 import { resultHeader } from './analytics/components/result-header.js';
 import { selectedVideos } from './analytics/components/song-list.js';
@@ -11,10 +12,17 @@ import { factorControls, factorResult } from './analysis-factor.js';
 import { gmmControls, gmmResult } from './analysis-gmm.js';
 import { forestControls, forestResult } from './analysis-forest.js';
 import { svmControls, svmResult } from './analysis-svm.js';
-import { ANALYSIS_METHODS, METRICS, metricLabel } from '../app/analytics/data.js';
+import { ANALYSIS_METHODS, ALL_METRICS as METRICS, metricLabel } from '../app/analytics/data.js';
 import { number, percent, pointChart, dendrogram, GROUP_COLORS } from './analysis-charts.js';
 
-const metricChoices = Object.entries(METRICS).map(([key, metric]) => [key, metric.label]);
+const metricChoicesFor = (state) =>
+  Object.entries(METRICS)
+    .filter(
+      ([key]) =>
+        (state.analyticsStudio?.enabled && state.analyticsStudio.dataset) ||
+        !['ageDays', 'viewsPerDay'].includes(key),
+    )
+    .map(([key, metric]) => [key, metric.label]);
 const INTRO = {
   correlation:
     '複数の項目が一緒に増減する傾向を比較します。順位相関は大小の順番、Pearson相関は値の直線的な関係を見ます。',
@@ -38,6 +46,7 @@ const INTRO = {
 
 function controls(state, rows) {
   const a = state.analysis;
+  const metricChoices = metricChoicesFor(state);
   const voices = [...new Set(rows.flatMap(canonicalVoices))].sort((x, y) =>
     x.localeCompare(y, 'ja'),
   );
@@ -208,7 +217,7 @@ function correlationResult(r) {
   );
 }
 function regressionResult(r) {
-  const label = (key) => metricLabel(key, r.options.logCounts);
+  const label = (key) => metricLabel(key, r.options.logCounts, r.options.datasetPreprocess);
   const multiple = r.method === 'multiple';
   const info =
     '<div class="analysis-stat-row"><span>R² <b>' +
@@ -304,7 +313,7 @@ function pcaResult(r) {
     ];
   });
   const loadings = r.keys.map((key, j) => [
-    esc(metricLabel(key, r.options.logCounts)),
+    esc(metricLabel(key, r.options.logCounts, r.options.datasetPreprocess)),
     number(r.vectors[0][j]),
     number(r.vectors[1][j]),
     number(r.loadings[j][0]),
@@ -543,13 +552,15 @@ export const METHOD_VIEWS = Object.freeze({
 });
 
 export function renderAnalysis({ state, rows, hero }) {
+  if (state.analyticsStudio?.enabled && state.analyticsStudio.page === 'dataset')
+    return datasetWorkspace(state, rows, hero);
   if (state.analyticsStudio?.enabled && state.analyticsStudio.page === 'home')
     return studioHome(state, rows, hero);
   const a = state.analysis;
   let result = '';
   if (a.result) {
     const r = a.result;
-    result = resultHeader(r);
+    result = datasetResultNote(state) + resultHeader(r);
     if (r.sampled)
       result +=
         '<p class="analysis-warning">階層型の計算上限は300曲です。有効' +
@@ -586,6 +597,9 @@ export function renderAnalysis({ state, rows, hero }) {
       )
       .join('') +
     '</nav>' +
+    (state.analyticsStudio?.enabled && state.analyticsStudio.dataset
+      ? '<p class="analysis-warning">データセット編集の追加条件・前処理を適用中です。対象や変数は下の設定と共通です。<button class="btn subtle" data-studio-action="dataset">追加条件を確認・変更する</button></p>'
+      : '') +
     controls(state, rows) +
     '<p class="analysis-footnote">曲の再生履歴・音声は使いません。タグからの分類には未分類・推定が含まれます。結果は選んだライブラリ内の関連を示し、因果関係を証明するものではありません。</p>' +
     (a.error ? '<div class="analysis-warning" role="alert">' + esc(a.error) + '</div>' : '') +

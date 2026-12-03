@@ -75,7 +75,7 @@ export function clusterAnalysis(rows, options) {
   const keys = validateFeatures(options.features, 2);
   const k = Number(options.k);
   if (!Number.isInteger(k) || k < 2 || k > 8) throw new Error('グループ数は2〜8にしてください');
-  const data = completeData(rows, keys, options.logCounts);
+  const data = completeData(rows, keys, options.logCounts, options.datasetPreprocess);
   const method = options.clusterMethod === 'hierarchical' ? 'hierarchical' : 'kmeans';
   const used = data.videos.map((video, i) => ({ video, i }));
   const indices =

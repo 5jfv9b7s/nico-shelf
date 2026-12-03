@@ -66,7 +66,7 @@ try {
           width = innerWidth;
         const bad = [
           ...document.querySelectorAll(
-            '.analysis-controls select, .analysis-controls .control-label > input, .analysis-help > summary, #analysis-run, .studio-goal, .studio-method-list .btn, .studio-toolbar .btn',
+            '.analysis-controls select, .analysis-controls .control-label > input, .analysis-help > summary, #analysis-run, .dataset-grid select, .dataset-grid input:not([type="checkbox"]), .dataset-workspace button, .studio-goal, .studio-method-list .btn, .studio-toolbar .btn',
           ),
         ]
           .filter(
@@ -243,6 +243,124 @@ try {
       await page.evaluate(() => window.nicoBrowserCheck.state.analyticsStudio.job.state),
       'cancelled',
     );
+    await page.locator('[data-studio-action="dataset"]').click();
+    await page.locator('.dataset-workspace').waitFor();
+    await page.locator('[data-dataset-field="scope.viewsMin"]').fill('1000');
+    await page.keyboard.press('Tab');
+    await page.locator('[data-dataset-field="preprocessing.scale"]').selectOption('standard');
+    await page.locator('#dataset-preview').click();
+    await page.waitForFunction(() => !!window.nicoBrowserCheck.state.analyticsStudio.preview);
+    const preview = await page.evaluate(
+      () => window.nicoBrowserCheck.state.analyticsStudio.preview,
+    );
+    assert.ok(preview.counts.scoped > 0 && preview.counts.scoped < 120);
+    assert.ok(preview.columns.every((c) => c.invalid === 0));
+    await layout('dataset:preview');
+    const tableViewport = page.locator('.dataset-table-wrap').first();
+    assert.equal(await tableViewport.getAttribute('tabindex'), '0');
+    if (await tableViewport.evaluate((el) => el.scrollWidth > el.clientWidth + 1)) {
+      await tableViewport.focus();
+      await page.keyboard.press('ArrowRight');
+      await page.waitForFunction(
+        () => document.querySelector('.dataset-table-wrap').scrollLeft > 0,
+      );
+      await tableViewport.evaluate((el) => (el.scrollLeft = 0));
+    }
+    report.checks.push({
+      viewport: name,
+      check: 'Dataset tables explain overflow and support keyboard horizontal scrolling',
+      passed: true,
+    });
+    if (['desktop', 'mobile'].includes(name))
+      await page.screenshot({
+        path: resolve(output, name + '-dataset-preview.png'),
+        fullPage: true,
+      });
+    const firstId = await page
+      .locator('.dataset-table')
+      .last()
+      .locator('tbody th')
+      .first()
+      .innerText();
+    await page.locator('[data-dataset-page="1"]').click();
+    assert.notEqual(
+      await page.locator('.dataset-table').last().locator('tbody th').first().innerText(),
+      firstId,
+    );
+    for (const [kind, extension] of [
+      ['arff', 'arff'],
+      ['map', 'json'],
+      ['definition', 'json'],
+      ['json', 'json'],
+      ['csv', 'csv'],
+    ]) {
+      const downloadPromise = page.waitForEvent('download');
+      await page.locator('[data-dataset-export="' + kind + '"]').click();
+      const download = await downloadPromise;
+      const path = resolve(output, name + '-dataset-' + kind + '.' + extension);
+      await download.saveAs(path);
+      const content = await readFile(path, 'utf8');
+      if (kind === 'arff') {
+        assert.ok(content.includes('@ATTRIBUTE n001 NUMERIC'));
+        assert.ok(content.includes('@ATTRIBUTE class_target {0,1}'));
+        const data = content.split('@DATA\n')[1].trim().split('\n');
+        assert.equal(data.length, preview.counts.scoped);
+        assert.ok(
+          data.every((line) => line.split(',').every((v) => v === '?' || Number(v) >= 0)),
+          'classification ARFF must export raw nonnegative numeric features',
+        );
+      }
+      if (kind === 'map')
+        assert.ok(
+          JSON.parse(content).attributes.every(
+            (a) => a.category !== 'playlist' && a.key !== 'membershipCount',
+          ),
+        );
+      if (kind === 'definition') assert.equal(JSON.parse(content).records, undefined);
+      if (kind === 'json') assert.equal(JSON.parse(content).trainingParametersIncluded, false);
+    }
+    await page.locator('[data-dataset-field="scope.viewsMin"]').fill('-1');
+    await page.keyboard.press('Tab');
+    await page.locator('#dataset-preview').click();
+    await page.waitForFunction(() => !window.nicoBrowserCheck.state.analysis.busy);
+    assert.match(await page.locator('[role="alert"]').innerText(), /最低/);
+    await page.locator('[data-dataset-field="scope.viewsMin"]').fill('1000');
+    await page.keyboard.press('Tab');
+    await page.locator('#dataset-preview').click();
+    await page.waitForFunction(() => !!window.nicoBrowserCheck.state.analyticsStudio.preview);
+    const hash = await page.evaluate(
+      () => window.nicoBrowserCheck.state.analyticsStudio.preview.hash,
+    );
+    await page.locator('[data-studio-action="analysis"]').click();
+    await page.locator('#analysis-run').click();
+    await page.waitForFunction(() => !window.nicoBrowserCheck.state.analysis.busy);
+    const executed = await page.evaluate(
+      () => window.nicoBrowserCheck.state.analyticsStudio.envelope,
+    );
+    assert.ok(executed, 'dataset analysis returned no envelope');
+    assert.equal(executed.datasetHash, hash);
+    assert.equal(executed.counts.used, preview.counts.scoped);
+    assert.equal(executed.effectiveParams.datasetPreprocess.scale, 'standard');
+    await layout('dataset:analysis');
+    await page.locator('[data-studio-action="dataset"]').first().click();
+    assert.match(await page.locator('.dataset-workspace').innerText(), /直前の実行で使ったID/);
+    const auditPromise = page.waitForEvent('download');
+    await page.locator('[data-dataset-export="audit"]').click();
+    await (await auditPromise).saveAs(resolve(output, name + '-dataset-audit.csv'));
+    await page.evaluate(() => {
+      document.querySelector('#dataset-preview').click();
+      document.querySelector('#analysis-cancel').click();
+    });
+    assert.equal(
+      await page.evaluate(() => window.nicoBrowserCheck.state.analyticsStudio.preview),
+      null,
+    );
+    report.checks.push({
+      viewport: name,
+      check:
+        'Dataset filters, training-only preprocessing, preview/real input hash, pagination, five exports, input error, audit and cancellation',
+      passed: true,
+    });
     await page.locator('[data-studio-action="disable"]').click();
     assert.equal(
       await page.evaluate(() => window.nicoBrowserCheck.state.analyticsStudio.enabled),

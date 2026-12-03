@@ -3,7 +3,8 @@ import { forestCsvRows } from './forest-export.js';
 import { metricLabel, ANALYSIS_METHODS } from './data.js';
 
 export function analysisCsv(result) {
-  const label = (key) => metricLabel(key, result.options.logCounts);
+  const label = (key) =>
+    metricLabel(key, result.options.logCounts, result.options.datasetPreprocess);
   const lines = [
     ['分析', ANALYSIS_METHODS[result.method]],
     ['対象曲数', result.n],
@@ -22,7 +23,7 @@ export function analysisCsv(result) {
     ],
     [
       '件数の対数変換',
-      ['tree', 'forest'].includes(result.method)
+      ['tree', 'forest'].includes(result.method) && !result.options.datasetPreprocess
         ? 'なし（元の数値）'
         : result.method === 'rules'
           ? 'なし（元の数値を区間化）'
@@ -164,7 +165,12 @@ export function analysisCsv(result) {
       ['分割数', result.folds],
       ['補完と分類項目の選択', '各分割の学習用データだけで決定'],
       ['数値の欠損', '学習用の中央値で補完'],
-      ['分類項目の上限', '学習用で3回以上観測した頻度上位40個'],
+      [
+        '分類項目の上限',
+        result.options.datasetPreprocess
+          ? JSON.stringify(result.options.datasetPreprocess)
+          : '学習用で3回以上観測した頻度上位40個',
+      ],
       ['対象を直接定義するため除外した項目', result.blocked.join(' / ')],
       ['全曲の木で欠損のみ・一定値のため除外した項目', result.dropped.join(' / ')],
       ...result.warnings.map((w) => ['注意', w]),
@@ -256,7 +262,9 @@ export function analysisCsv(result) {
       ['分割数', result.folds],
       [
         '前処理',
-        '中央値補完・分類項目選択・標準化は各分割の学習用だけで決定。分類項目は3回以上観測した頻度上位40個',
+        result.options.datasetPreprocess
+          ? '各分割の学習用だけで前処理を決定：' + JSON.stringify(result.options.datasetPreprocess)
+          : '中央値補完・分類項目選択・標準化は各分割の学習用だけで決定。分類項目は3回以上観測した頻度上位40個',
       ],
       ['対象を直接定義するため除外した項目', result.blocked.join(' / ')],
       ['全曲のモデルで欠損のみ・一定値のため除外した項目', result.dropped.join(' / ')],
