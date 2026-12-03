@@ -4780,3 +4780,18 @@ button.scatter-legend-entry:focus-visible {
 .dataset-preview h2 {
   margin-top: 28px;
 }
+
+.dataset-scrollhint {
+  display: none;
+}
+.dataset-table-wrap:focus-visible {
+  outline: 3px solid #78ded4;
+  outline-offset: 3px;
+}
+@media (max-width: 600px) {
+  .dataset-scrollhint {
+    display: block;
+    color: #9cbdd1;
+    font-size: 12px;
+  }
+}

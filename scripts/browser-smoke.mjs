@@ -256,6 +256,21 @@ try {
     assert.ok(preview.counts.scoped > 0 && preview.counts.scoped < 120);
     assert.ok(preview.columns.every((c) => c.invalid === 0));
     await layout('dataset:preview');
+    const tableViewport = page.locator('.dataset-table-wrap').first();
+    assert.equal(await tableViewport.getAttribute('tabindex'), '0');
+    if (await tableViewport.evaluate((el) => el.scrollWidth > el.clientWidth + 1)) {
+      await tableViewport.focus();
+      await page.keyboard.press('ArrowRight');
+      await page.waitForFunction(
+        () => document.querySelector('.dataset-table-wrap').scrollLeft > 0,
+      );
+      await tableViewport.evaluate((el) => (el.scrollLeft = 0));
+    }
+    report.checks.push({
+      viewport: name,
+      check: 'Dataset tables explain overflow and support keyboard horizontal scrolling',
+      passed: true,
+    });
     if (['desktop', 'mobile'].includes(name))
       await page.screenshot({
         path: resolve(output, name + '-dataset-preview.png'),

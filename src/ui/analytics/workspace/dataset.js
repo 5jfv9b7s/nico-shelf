@@ -227,7 +227,7 @@ export function datasetWorkspace(state, rows, hero) {
       '欠損の扱い',
       p.missing,
       [
-        ['method', '手法標準（相関はペア単位・分類は学習側中央値・その他は完全ケース）'],
+        ['method', '手法標準（下の説明を参照）'],
         ['complete', '必要な数値・分類対象がそろう曲だけ'],
       ],
       a.method === 'rules',
@@ -290,6 +290,7 @@ export function datasetWorkspace(state, rows, hero) {
     fieldset('2. 詳細な絞り込み（期間はUTC・両端の日を含む）', scopeFields) +
     fieldset('3. 変数と分類対象', variables) +
     fieldset('4. 前処理', processing) +
+    '<p>欠損の手法標準：相関はペア単位、分類は学習側中央値、その他の数値分析は完全ケースです。相関ルールは欠損属性に項目を作りません。</p>' +
     '<p>主成分・因子・クラスタ・ロジスティック・SVMの尺度処理は手法標準です。分類のプレビュー統計は探索用で、学習や評価へ流用しません。登録順から日時を推測しません。</p><div class="analysis-actions"><button class="btn primary" id="dataset-preview"' +
     (a.busy ? ' disabled' : '') +
     '>' +
@@ -327,7 +328,7 @@ export function datasetWorkspace(state, rows, hero) {
         esc(pr.blocked.join('、')) +
         '</p>';
     body +=
-      '<div class="dataset-table-wrap"><table class="dataset-table"><caption>選択列の品質と、前処理前後の範囲（分類は探索用）</caption><thead><tr><th>項目・単位</th><th>欠損率・件数</th><th>不正値</th><th>元の最小〜最大</th><th>前処理後の最小〜最大</th><th>定数列</th></tr></thead><tbody>' +
+      '<p class="dataset-scrollhint">表は横にスクロールできます。表を選ぶと左右キーでも移動できます。</p><div class="dataset-table-wrap" tabindex="0" role="region" aria-label="データ表。横スクロールと左右キーで移動できます"><table class="dataset-table"><caption>選択列の品質と、前処理前後の範囲（分類は探索用）</caption><thead><tr><th>項目・単位</th><th>欠損率・件数</th><th>不正値</th><th>元の最小〜最大</th><th>前処理後の最小〜最大</th><th>定数列</th></tr></thead><tbody>' +
       pr.columns
         .map(
           (c) =>
@@ -396,7 +397,7 @@ export function datasetWorkspace(state, rows, hero) {
     );
     const values = new Map(pr.records.map((r) => [r.id, r]));
     body +=
-      '<div class="dataset-table-wrap"><table class="dataset-table"><caption>入力ID・除外理由と値の例（20件ずつ）</caption><thead><tr><th>動画ID・タイトル</th><th>利用・除外理由</th><th>元の値 → 前処理後</th></tr></thead><tbody>' +
+      '<p class="dataset-scrollhint">表は横にスクロールできます。表を選ぶと左右キーでも移動できます。</p><div class="dataset-table-wrap" tabindex="0" role="region" aria-label="データ表。横スクロールと左右キーで移動できます"><table class="dataset-table"><caption>入力ID・除外理由と値の例（20件ずつ）</caption><thead><tr><th>動画ID・タイトル</th><th>利用・除外理由</th><th>元の値 → 前処理後</th></tr></thead><tbody>' +
       pr.audit
         .slice(page * 20, page * 20 + 20)
         .map(
@@ -461,7 +462,7 @@ export function datasetWorkspace(state, rows, hero) {
   if (actual) {
     const page = state.analyticsStudio.previewPage || 0;
     body +=
-      '<section class="dataset-preview"><h2>直前の実行で使ったID・除外理由</h2><p>実行済み結果の記録です。相関はペアごとの利用、階層型は実際の標本外も区別します。設定を変更すると破棄します。</p><div class="dataset-table-wrap"><table class="dataset-table"><thead><tr><th>動画ID・タイトル</th><th>実行での利用・除外</th></tr></thead><tbody>' +
+      '<section class="dataset-preview"><h2>直前の実行で使ったID・除外理由</h2><p>実行済み結果の記録です。相関はペアごとの利用、階層型は実際の標本外も区別します。設定を変更すると破棄します。</p><p class="dataset-scrollhint">表は横にスクロールできます。表を選ぶと左右キーでも移動できます。</p><div class="dataset-table-wrap" tabindex="0" role="region" aria-label="データ表。横スクロールと左右キーで移動できます"><table class="dataset-table"><thead><tr><th>動画ID・タイトル</th><th>実行での利用・除外</th></tr></thead><tbody>' +
       actual.audit
         .slice(page * 20, page * 20 + 20)
         .map(
