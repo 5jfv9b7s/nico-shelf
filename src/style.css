@@ -4799,10 +4799,17 @@ button.scatter-legend-entry:focus-visible {
 .history-workspace {
   display: grid;
   gap: 24px;
+  min-width: 0;
+}
+.history-workspace > .panel {
+  min-width: 0;
 }
 .history-workspace button,
 .history-current button {
   min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .history-list {
   list-style: none;
@@ -4865,9 +4872,13 @@ button.scatter-legend-entry:focus-visible {
   gap: 12px;
   align-items: center;
   flex-wrap: wrap;
+  max-width: 100%;
+  white-space: normal;
 }
 .history-file-label input {
   max-width: 100%;
+  min-width: 0;
+  width: 100%;
   min-height: 44px;
 }
 .history-scrollhint {
