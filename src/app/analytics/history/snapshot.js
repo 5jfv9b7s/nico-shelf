@@ -197,12 +197,12 @@ export async function validateSnapshot(value) {
     rows,
     ids,
     hash,
-    capturedAt: value.capturedAt,
+    capturedAt: new Date(value.capturedAt).toISOString(),
     sourceAsOf:
       value.sourceAsOf === null
         ? null
         : typeof value.sourceAsOf === 'string' && Number.isFinite(Date.parse(value.sourceAsOf))
-          ? value.sourceAsOf
+          ? new Date(value.sourceAsOf).toISOString()
           : null,
   };
 }

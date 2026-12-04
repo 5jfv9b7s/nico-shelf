@@ -4800,6 +4800,10 @@ button.scatter-legend-entry:focus-visible {
   display: grid;
   gap: 24px;
 }
+.history-workspace button,
+.history-current button {
+  min-height: 44px;
+}
 .history-list {
   list-style: none;
   padding: 0;

@@ -114,7 +114,8 @@ export async function checkHistory({ page, name, output, report, layout }) {
   assert.equal(replay.datasetHash, original.envelope.datasetHash);
   assert.notEqual(replay.runId, original.envelope.runId);
   const result = (e) => e.artifacts.find((a) => a.type === 'legacy-result').data;
-  assert.deepEqual(result(replay), result(original.envelope));
+  // JSON omits legacy optional fields whose value is undefined; compare every persisted value.
+  assert.deepEqual(JSON.parse(JSON.stringify(result(replay))), result(original.envelope));
   assert.match(await page.locator('.analysis-page').innerText(), /保存した入力データ/);
   await open();
   await page.locator('[data-history-pref="autosave"]').check();

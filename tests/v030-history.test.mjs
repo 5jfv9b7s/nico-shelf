@@ -16,6 +16,7 @@ import {
 } from '../src/app/analytics/history/contracts.js';
 import { historyUsage, createHistoryStore } from '../src/app/analytics/history/store.js';
 import { analysisDefaults } from '../src/app/analytics/data.js';
+import { datasetDefaults } from '../src/app/analytics/datasets/definition.js';
 const cases = JSON.parse(
   readFileSync(new URL('./fixtures/v0271-analysis-baseline.json', import.meta.url), 'utf8'),
 ).cases;
@@ -111,4 +112,47 @@ test('malformed snapshot scalar types cannot reach the replay renderer', async (
   const snapshot = await captureSnapshot(studioRows(), analysisDefaults());
   snapshot.rows[0].title = { toString: 'not a function' };
   await assert.rejects(() => validateSnapshot(snapshot), /文字列/);
+});
+
+test('builder filters, dates and derived columns survive the frozen input package without source text', async () => {
+  const rows = studioRows().map((r, i) => ({
+    ...r,
+    producers: ['作者A'],
+    uploader: '投稿者',
+    memberships: r.memberships?.map((m) => ({ ...m, added_at: '2026-11-01T00:00:00Z' })),
+  }));
+  const definition = datasetDefaults();
+  definition.referenceDate = '2026-12-01';
+  Object.assign(definition.scope, {
+    publishedFrom: '2010-01-01',
+    publishedTo: '2026-12-01',
+    addedFrom: '2026-11-01',
+    addedTo: '2026-11-01',
+    producer: '作者A',
+    uploader: '投稿者',
+    ratingMin: '1',
+    viewsMin: '0',
+  });
+  const options = { ...analysisDefaults(), features: ['ageDays', 'viewsPerDay', 'rating'] };
+  const input = { methodId: options.method, params: options, datasetDefinition: definition };
+  const original = await runStudioAnalysis(rows, input, {
+    runId: 'original-builder',
+    ownerGeneration: 1,
+  });
+  const saved = await runStudioAnalysis(rows, input, context());
+  const p = (
+    await parseHistoryFile(JSON.stringify(await createAnalysisPackage(saved, saved.configuration)))
+  ).package;
+  const replay = await runStudioAnalysis(
+    p.snapshot.rows,
+    {
+      methodId: options.method,
+      params: p.configuration.options,
+      datasetDefinition: p.configuration.definition,
+    },
+    { ...context(), runId: 'replay-builder', datasetHash: p.snapshot.hash },
+  );
+  assert.deepEqual(unwrapStudioResult(original), unwrapStudioResult(replay));
+  assert.deepEqual(unwrapStudioResult(saved), unwrapStudioResult(replay));
+  assert.equal(analysisCsv(unwrapStudioResult(original)), analysisCsv(unwrapStudioResult(replay)));
 });

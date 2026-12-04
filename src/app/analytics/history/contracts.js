@@ -93,6 +93,16 @@ export function validateConfiguration(input) {
       throw storageError('INVALID_CONFIG', '文字の条件を確認してください');
   }
   if (
+    options.svmGamma !== 'auto' &&
+    !(
+      (typeof options.svmGamma === 'number' || typeof options.svmGamma === 'string') &&
+      String(options.svmGamma).trim() &&
+      Number.isFinite(Number(options.svmGamma)) &&
+      Number(options.svmGamma) > 0
+    )
+  )
+    throw storageError('INVALID_CONFIG', 'SVMのgammaを確認してください');
+  if (
     !options.features.every((k) => Object.hasOwn(ALL_METRICS, k)) ||
     !['x', 'y'].every((k) => Object.hasOwn(ALL_METRICS, options[k])) ||
     !options.treeCategories.every((k) => ['voice', 'genre', 'mood', 'tag'].includes(k)) ||
