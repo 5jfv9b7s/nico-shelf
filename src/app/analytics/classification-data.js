@@ -1,7 +1,7 @@
 import { ALL_METRICS, analysisMetricValue, blockedDatasetFeatures } from './datasets/derived.js';
 import { fitColumn, transformColumn } from './datasets/processing.js';
 import { blockedLegacyFeatures } from './core/leakage.js';
-import { canonicalVoices, genreLabels, moodLabels } from '../../discovery.js';
+import { observedVoices, observedGenres, observedMoods } from './observations.js';
 import { array } from '../../lib.js';
 import { metricValue, SCATTER_METRICS } from '../scatter.js';
 
@@ -78,11 +78,11 @@ function categoryItems(row, fields) {
   for (const field of fields) {
     const values =
       field === 'voice'
-        ? canonicalVoices(row)
+        ? observedVoices(row)
         : field === 'genre'
-          ? genreLabels(row)
+          ? observedGenres(row)
           : field === 'mood'
-            ? moodLabels(row)
+            ? observedMoods(row)
             : array(row.tags);
     for (const raw of values) {
       if (typeof raw !== 'string' || raw.length > 100) continue;

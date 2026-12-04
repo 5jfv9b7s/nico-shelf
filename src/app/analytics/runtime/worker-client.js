@@ -11,6 +11,8 @@ export function bindAnalysisJob(
     rows,
     options,
     datasetDefinition,
+    captureSnapshot = false,
+    expectedSnapshotHash,
     purpose = 'analysis',
     onResult,
     onError,
@@ -86,7 +88,13 @@ export function bindAnalysisJob(
           jobId,
           ownerGeneration: id,
           type: purpose === 'preview' ? 'preview' : 'start',
-          payload: { rows, options, ...(datasetDefinition ? { datasetDefinition } : {}) },
+          payload: {
+            rows,
+            options,
+            ...(datasetDefinition ? { datasetDefinition } : {}),
+            ...(captureSnapshot ? { captureSnapshot: true } : {}),
+            ...(expectedSnapshotHash ? { expectedSnapshotHash } : {}),
+          },
         }
       : { id, rows, options },
   );

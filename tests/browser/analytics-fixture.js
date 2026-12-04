@@ -1,3 +1,4 @@
+import { createHistoryStore } from '../../src/app/analytics/history/store.js';
 import { createInitialState } from '../../src/app/state.js';
 import { createViewRenderer } from '../../src/ui/views.js';
 import { createAnalysisController } from '../../src/app/analysis-controller.js';
@@ -68,7 +69,8 @@ root.addEventListener(
   },
   true,
 );
-const controller = createAnalysisController({ root, state, render });
+const historyStoreOptions = {};
+const controller = createAnalysisController({ root, state, render, historyStoreOptions });
 root.addEventListener('click', (event) => {
   const button = event.target.closest('button[data-view]');
   if (button) {
@@ -76,5 +78,12 @@ root.addEventListener('click', (event) => {
     render();
   }
 });
-window.nicoBrowserCheck = { state, render, controller, trace };
+window.nicoBrowserCheck = {
+  state,
+  render,
+  controller,
+  trace,
+  historyStoreOptions,
+  createHistoryStore,
+};
 render();

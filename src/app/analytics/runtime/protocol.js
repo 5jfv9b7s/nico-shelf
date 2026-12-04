@@ -1,3 +1,5 @@
+import { parseHistoryFile } from '../history/contracts.js';
+import { captureSnapshot } from '../history/snapshot.js';
 import { prepareDatasetPreview } from '../datasets/preview.js';
 import { prepareDataset } from '../core/fingerprint.js';
 import { normalizeLegacyOptions } from '../compat/v027.js';
@@ -34,9 +36,13 @@ export async function handleAnalysisMessage(data, post) {
   try {
     requireRecord(data, 'ジョブ');
     requireRunIdentity(data.jobId, data.ownerGeneration);
-    if (data.schemaVersion !== 1 || !['start', 'preview'].includes(data.type))
+    if (data.schemaVersion !== 1 || !['start', 'preview', 'validate-package'].includes(data.type))
       throw new AnalysisError('INVALID_JOB', '対応していない実行メッセージです');
     requireRecord(data.payload, 'ジョブ内容');
+    if (data.type === 'validate-package') {
+      reply('package-result', await parseHistoryFile(data.payload.text));
+      return;
+    }
     const input = data.payload.datasetDefinition
       ? {
           methodId: data.payload.options.method,
@@ -45,7 +51,15 @@ export async function handleAnalysisMessage(data, post) {
         }
       : data.payload.options;
     if (data.type === 'preview') {
-      const rows = prepareDataset(data.payload.rows).rows;
+      let rows = prepareDataset(data.payload.rows).rows;
+      const snapshot = data.payload.captureSnapshot
+        ? await captureSnapshot(
+            rows,
+            normalizeLegacyOptions(data.payload.options),
+            data.payload.datasetDefinition,
+          )
+        : null;
+      if (snapshot) rows = snapshot.rows;
       if (rows.length > 10000)
         throw new AnalysisError('INVALID_DATASET', '分析対象は1万行以内にしてください');
       const { preview } = await prepareDatasetPreview(
@@ -53,12 +67,14 @@ export async function handleAnalysisMessage(data, post) {
         normalizeLegacyOptions(data.payload.options),
         data.payload.datasetDefinition,
       );
-      reply('preview-result', preview);
+      reply('preview-result', snapshot ? { ...preview, hash: snapshot.hash } : preview);
       return;
     }
     const result = await runStudioAnalysis(data.payload.rows, input, {
       runId: data.jobId,
       ownerGeneration: data.ownerGeneration,
+      captureSnapshot: data.payload.captureSnapshot === true,
+      datasetHash: data.payload.expectedSnapshotHash,
       reportProgress: (progress) => reply('progress', progress),
     });
     reply('result', result);

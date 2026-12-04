@@ -1,3 +1,4 @@
+import { historyWorkspace, historyCurrentControls } from './analytics/workspace/history.js';
 import { datasetWorkspace, datasetResultNote } from './analytics/workspace/dataset.js';
 import { studioHome, studioToolbar } from './analytics/workspace/home.js';
 import { resultHeader } from './analytics/components/result-header.js';
@@ -552,6 +553,8 @@ export const METHOD_VIEWS = Object.freeze({
 });
 
 export function renderAnalysis({ state, rows, hero }) {
+  if (state.analyticsStudio?.enabled && state.analyticsStudio.page === 'history')
+    return historyWorkspace(state, hero);
   if (state.analyticsStudio?.enabled && state.analyticsStudio.page === 'dataset')
     return datasetWorkspace(state, rows, hero);
   if (state.analyticsStudio?.enabled && state.analyticsStudio.page === 'home')
@@ -577,6 +580,7 @@ export function renderAnalysis({ state, rows, hero }) {
         '</p>';
     result += METHOD_VIEWS[r.method]?.(r, a) || '';
     result += selectedVideos(r, a.selection, rows);
+    result += historyCurrentControls(state);
   }
   return (
     hero('STATISTICS', '統計分析', '曲の特徴や関係を、自分のライブラリから確かめる。') +
@@ -599,6 +603,9 @@ export function renderAnalysis({ state, rows, hero }) {
     '</nav>' +
     (state.analyticsStudio?.enabled && state.analyticsStudio.dataset
       ? '<p class="analysis-warning">データセット編集の追加条件・前処理を適用中です。対象や変数は下の設定と共通です。<button class="btn subtle" data-studio-action="dataset">追加条件を確認・変更する</button></p>'
+      : '') +
+    (state.analyticsStudio?.replaySource
+      ? '<p class="analysis-warning">保存した入力データから新しく再実行しています。最新のライブラリの再取得ではありません。</p>'
       : '') +
     controls(state, rows) +
     '<p class="analysis-footnote">曲の再生履歴・音声は使いません。タグからの分類には未分類・推定が含まれます。結果は選んだライブラリ内の関連を示し、因果関係を証明するものではありません。</p>' +
