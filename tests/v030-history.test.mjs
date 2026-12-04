@@ -17,6 +17,8 @@ import {
 import { historyUsage, createHistoryStore } from '../src/app/analytics/history/store.js';
 import { analysisDefaults } from '../src/app/analytics/data.js';
 import { datasetDefaults } from '../src/app/analytics/datasets/definition.js';
+import { historyWorkspace } from '../src/ui/analytics/workspace/history.js';
+import { historyDefaults } from '../src/app/analytics/history/state.js';
 const cases = JSON.parse(
   readFileSync(new URL('./fixtures/v0271-analysis-baseline.json', import.meta.url), 'utf8'),
 ).cases;
@@ -155,4 +157,31 @@ test('builder filters, dates and derived columns survive the frozen input packag
   assert.deepEqual(unwrapStudioResult(original), unwrapStudioResult(replay));
   assert.deepEqual(unwrapStudioResult(saved), unwrapStudioResult(replay));
   assert.equal(analysisCsv(unwrapStudioResult(original)), analysisCsv(unwrapStudioResult(replay)));
+});
+
+test('imported result summaries escape text, bound tables and tolerate incomplete optional display values', async () => {
+  const options = analysisDefaults();
+  const envelope = await runStudioAnalysis(studioRows(), options, context());
+  const p = await createAnalysisPackage(
+    envelope,
+    { options, definition: null },
+    { includeData: false },
+  );
+  const r = p.envelope.artifacts.find((a) => a.type === 'legacy-result').data;
+  r.keys = [
+    { toString: 'not a function', label: '<script>alert(1)</script>' },
+    ...Array(30).fill('field'),
+  ];
+  r.cells = Array.from({ length: 100 }, () => [null, ...Array(30).fill({ r: 0.5, n: 10 })]);
+  const valid = await validateAnalysisPackage(p);
+  const state = {
+    analyticsStudio: {
+      enabled: true,
+      history: { ...historyDefaults(), imported: { kind: 'analysis', package: valid } },
+    },
+  };
+  const html = historyWorkspace(state, () => '');
+  assert.ok(!html.includes('<script>'));
+  assert.ok(html.includes('&lt;script&gt;'));
+  assert.ok((html.match(/<tr>/g) || []).length < 100);
 });

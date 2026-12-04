@@ -26,7 +26,7 @@ function resultTable(headers, rows, caption) {
     '<p class="history-scrollhint">表は横にスクロールできます。</p><div class="dataset-table-wrap" tabindex="0" role="region" aria-label="保存した値の表。左右キーで横スクロールできます"><table class="dataset-table"><caption>' +
     esc(caption) +
     '</caption><thead><tr>' +
-    headers.map((x) => '<th>' + esc(x) + '</th>').join('') +
+    headers.map((x) => '<th>' + format(x) + '</th>').join('') +
     '</tr></thead><tbody>' +
     rows
       .map((row) => '<tr>' + row.map((v) => '<td>' + format(v) + '</td>').join('') + '</tr>')
@@ -58,22 +58,31 @@ function savedResult(p, run) {
   if (p.appVersion !== '0.30.0')
     body +=
       '<p>アプリの版が異なるため、同じ数値の再現は保証できません。同じ入力での再実行は無効です。</p>';
-  const metrics = Object.entries(e.metrics);
+  const metrics = Object.entries(e.metrics).slice(0, 50);
   if (metrics.length) body += resultTable(['指標', '保存した値'], metrics, '共通指標（未定義は—）');
-  const scalar = Object.entries(r).filter(
-    ([k, v]) =>
-      !['method', 'warning'].includes(k) &&
-      (typeof v === 'number' || typeof v === 'boolean' || v === null),
-  );
+  const scalar = Object.entries(r)
+    .filter(
+      ([k, v]) =>
+        !['method', 'warning'].includes(k) &&
+        (typeof v === 'number' || typeof v === 'boolean' || v === null),
+    )
+    .slice(0, 50);
   if (scalar.length) body += resultTable(['項目', '保存した値'], scalar, '手法の要約');
   if (Array.isArray(r.cells) && Array.isArray(r.keys))
     body += resultTable(
-      ['項目', ...r.keys],
-      r.cells.map((row, i) => [
-        r.keys[i],
-        ...(Array.isArray(row) ? row : []).map((c) => `${c.r === null ? '—' : c.r} (n=${c.n})`),
-      ]),
-      '相関とペアごとの曲数',
+      ['項目', ...r.keys.slice(0, 7)],
+      r.cells
+        .slice(0, 50)
+        .map((row, i) => [
+          r.keys[i],
+          ...(Array.isArray(row) ? row : [])
+            .slice(0, 7)
+            .map(
+              (c) =>
+                `${Number.isFinite(c?.r) ? c.r : '—'} (n=${Number.isSafeInteger(c?.n) && c.n >= 0 ? c.n : '—'})`,
+            ),
+        ]),
+      '相関とペアごとの曲数（最大50行・8列）',
     );
   const labels = {
     coefficients: '係数',

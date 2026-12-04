@@ -342,18 +342,29 @@ export async function checkHistoryTransactions(page, report) {
     await a.clear();
     assert((await b.list()).items.length === 1, 'account clear must preserve another account');
     await a.preferences(pref);
-    const pending = a.save(prepared('late'));
-    a.close();
+    const nativeAdd = IDBObjectStore.prototype.add;
+    let closedDuringWrite = false;
+    IDBObjectStore.prototype.add = function (value, ...args) {
+      const request = Reflect.apply(nativeAdd, this, [value, ...args]);
+      if (this.name === 'runs' && value.id === 'late') {
+        closedDuringWrite = true;
+        a.close();
+      }
+      return request;
+    };
     let aborted = false;
     try {
-      await pending;
+      await a.save(prepared('late'));
     } catch {
       aborted = true;
+    } finally {
+      IDBObjectStore.prototype.add = nativeAdd;
     }
-    assert(aborted, 'closed session must reject pending write');
+    assert(closedDuringWrite && aborted, 'closed session must abort an active write');
     const again = createHistoryStore('transaction-owner-a');
     assert((await again.list()).items.length === 0, 'late write must not appear');
     await again.preferences(pref);
+    await again.save({ definition: def }, { pinned: true });
     await again.save(prepared('expired', Date.now() - 10 * 86400000));
     await again.preferences({ ...pref, retentionDays: 7 });
     assert((await again.list()).items.length === 0, 'retention should remove expired result');
