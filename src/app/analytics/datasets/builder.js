@@ -1,5 +1,9 @@
 import { eligibleRows, valueFor, COUNT_METRICS } from '../data.js';
-import { canonicalVoices, genreLabels, moodLabels } from '../../../discovery.js';
+import {
+  observedVoices as canonicalVoices,
+  observedGenres as genreLabels,
+  observedMoods as moodLabels,
+} from '../observations.js';
 import { array } from '../../../lib.js';
 import { scatterExclusionReason } from '../../scatter-availability.js';
 import { blockedLegacyFeatures } from '../core/leakage.js';
@@ -19,6 +23,7 @@ export const CATEGORY_COLUMNS = Object.freeze({
   playlist: '所属マイリストID',
 });
 export function producerValues(row) {
+  if (row?.analyticsObserved?.schemaVersion === 1) return row.analyticsObserved.producer;
   return [
     ...new Set(
       [
@@ -32,6 +37,7 @@ export function producerValues(row) {
   ];
 }
 export function categoryValues(row, key) {
+  if (row?.analyticsObserved?.schemaVersion === 1) return row.analyticsObserved.categories[key];
   if (key === 'voice') {
     const values = canonicalVoices(row);
     return values.length || row.voices != null || row.tags != null || row.userMeta?.verified_voice

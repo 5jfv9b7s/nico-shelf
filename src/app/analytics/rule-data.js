@@ -1,4 +1,4 @@
-import { canonicalVoices, composerNames, genreLabels, moodLabels } from '../../discovery.js';
+import { observedVoices, observedCreators, observedGenres, observedMoods } from './observations.js';
 import { array } from '../../lib.js';
 
 export const RULE_FIELDS = Object.freeze({
@@ -119,13 +119,13 @@ export function buildRuleDataset(rows, options = {}) {
     for (const field of fields) {
       const values =
         field === 'voice'
-          ? canonicalVoices(row)
+          ? observedVoices(row)
           : field === 'genre'
-            ? genreLabels(row)
+            ? observedGenres(row)
             : field === 'mood'
-              ? moodLabels(row)
+              ? observedMoods(row)
               : field === 'creator'
-                ? composerNames(row)
+                ? observedCreators(row)
                 : field === 'tag'
                   ? array(row.tags).filter((x) => typeof x === 'string' && x.length <= 80)
                   : null;

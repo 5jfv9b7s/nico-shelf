@@ -2,7 +2,7 @@ import { studioDefaults } from './analytics/core/workspace-state.js';
 import { analysisDefaults } from './analytics/data.js';
 
 /** Display labels and initial ephemeral UI state; never persisted to Supabase. */
-export const APP_VERSION = '0.29.0';
+export const APP_VERSION = '0.30.0';
 export const VIEWS = {
   dashboard: 'ダッシュボード',
   library: 'ライブラリ',

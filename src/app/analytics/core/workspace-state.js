@@ -1,3 +1,4 @@
+import { historyDefaults } from '../history/state.js';
 export const studioDefaults = () => ({
   enabled: false,
   page: 'home',
@@ -7,4 +8,6 @@ export const studioDefaults = () => ({
   preview: null,
   previewPage: 0,
   previewError: '',
+  history: historyDefaults(),
+  replaySource: null,
 });

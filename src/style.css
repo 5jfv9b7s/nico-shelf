@@ -4795,3 +4795,87 @@ button.scatter-legend-entry:focus-visible {
     font-size: 12px;
   }
 }
+
+.history-workspace {
+  display: grid;
+  gap: 24px;
+}
+.history-list {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0;
+  display: grid;
+  gap: 16px;
+}
+.history-list li {
+  padding: 16px;
+  border: 1px solid #2b4c63;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.history-list li > span {
+  display: block;
+  font-size: 13px;
+  line-height: 1.8;
+  margin: 8px 0;
+  color: #a8bdd5;
+}
+.history-preferences {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin: 20px 0;
+  align-items: center;
+}
+.history-preferences select {
+  min-height: 44px;
+  background: #0d1b2b;
+  color: #e7edf8;
+  border: 1px solid #2b4c63;
+  padding: 8px;
+  border-radius: 8px;
+}
+.history-preferences .control-label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.history-mode {
+  color: #8ce3dc;
+  font-weight: 700;
+}
+.history-json {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 480px;
+  overflow: auto;
+  padding: 12px;
+  background: #0d1b2b;
+  font-size: 12px;
+}
+.history-current {
+  margin-top: 24px;
+}
+.history-file-label {
+  display: inline-flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.history-file-label input {
+  max-width: 100%;
+  min-height: 44px;
+}
+.history-scrollhint {
+  display: none;
+}
+@media (max-width: 600px) {
+  .history-scrollhint {
+    display: block;
+    color: #9cbdd1;
+    font-size: 12px;
+  }
+  .history-preferences {
+    display: grid;
+  }
+}

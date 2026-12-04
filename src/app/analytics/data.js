@@ -3,7 +3,7 @@ import { fitMatrix } from './datasets/processing.js';
 import { METHOD_CATALOG } from './methods/catalog.js';
 import { SCATTER_METRICS, metricValue } from '../scatter.js';
 import { scatterExclusionReason } from '../scatter-availability.js';
-import { canonicalVoices } from '../../discovery.js';
+import { observedVoices } from './observations.js';
 import { DEFAULT_RULE_FIELDS } from './rule-data.js';
 
 export const ANALYSIS_METHODS = Object.freeze(
@@ -103,7 +103,7 @@ export function eligibleRows(rows, options = {}) {
     if (
       (selectedIds.size &&
         !video.memberships?.some((p) => p.present !== false && selectedIds.has(String(p.id)))) ||
-      (options.voice && !canonicalVoices(video).includes(options.voice))
+      (options.voice && !observedVoices(video).includes(options.voice))
     ) {
       excluded.scope++;
       continue;

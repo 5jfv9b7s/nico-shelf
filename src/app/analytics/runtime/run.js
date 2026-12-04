@@ -1,3 +1,4 @@
+import { captureSnapshot } from '../history/snapshot.js';
 import { prepareDatasetPreview } from '../datasets/preview.js';
 import { methodUse } from '../datasets/builder.js';
 import { legacyResult } from '../compat/v027.js';
@@ -35,12 +36,20 @@ export async function runStudioAnalysis(rows, input, context) {
   const method = registeredMethod(options.method),
     started = performance.now();
   options = structuredClone(options);
-  const prepared = prepareDataset(rows);
+  let prepared = prepareDataset(rows);
+  const snapshot = context.captureSnapshot
+    ? await captureSnapshot(prepared.rows, options, input.datasetDefinition ?? null)
+    : null;
+  if (snapshot) prepared = { ...prepared, rows: snapshot.rows };
   context.reportProgress?.({ phase: 'preparing', completedUnits: 0, totalUnits: 1 });
   const built = input.datasetDefinition
     ? await prepareDatasetPreview(prepared.rows, options, input.datasetDefinition)
     : null;
-  const hash = built ? built.preview.hash : await fingerprintPrepared(prepared);
+  const hash = snapshot
+    ? snapshot.hash
+    : built
+      ? built.preview.hash
+      : await fingerprintPrepared(prepared);
   if (context.datasetHash && context.datasetHash !== hash)
     throw new AnalysisError('DATASET_CHANGED', '指定されたデータと内容が一致しません');
   context.reportProgress?.({ phase: 'running', completedUnits: 0, totalUnits: 1 });
@@ -73,6 +82,15 @@ export async function runStudioAnalysis(rows, input, context) {
     datasetHash: hash,
     status: completionStatus(result),
     effectiveParams: result.options,
+    ...(snapshot
+      ? {
+          configuration: {
+            schemaVersion: 1,
+            options,
+            definition: built?.dataset.definition ?? null,
+          },
+        }
+      : {}),
     seedPolicy: 'v027-compat-fixed',
     counts: {
       input: rows.length,
@@ -89,6 +107,7 @@ export async function runStudioAnalysis(rows, input, context) {
         .map(([key]) => [key, '分母が0、または計算に必要な分類がそろっていません']),
     ),
     artifacts: [
+      ...(snapshot ? [{ type: 'dataset-snapshot', schemaVersion: 1, data: snapshot }] : []),
       ...(built
         ? [
             {

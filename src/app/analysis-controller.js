@@ -1,3 +1,4 @@
+import { normalizeLegacyOptions } from './analytics/compat/v027.js';
 import { datasetDefaults } from './analytics/datasets/definition.js';
 import { fixedScaling } from './analytics/datasets/processing.js';
 import {
@@ -22,11 +23,71 @@ export function createAnalysisController({
   root,
   state,
   render,
+  historyStoreOptions = {},
   createWorker = () =>
     new Worker(new URL('./analytics/worker.js', import.meta.url), {
       type: 'module',
     }),
 }) {
+  let historyController = null,
+    historyPending = null,
+    historyEpoch = 0;
+  const getConfiguration = () => ({
+    options: normalizeLegacyOptions(state.analysis),
+    definition: state.analyticsStudio?.dataset ?? null,
+  });
+  function withHistory(fn) {
+    const requestedOwner = state.user?.id,
+      requestedEpoch = historyEpoch;
+    if (!requestedOwner) return Promise.resolve();
+    const pending = (historyPending ||= import('./analytics/history/controller.js'));
+    return pending
+      .then(({ createHistoryController }) => {
+        if (state.user?.id !== requestedOwner || requestedEpoch !== historyEpoch) return;
+        if (!historyController)
+          historyController = createHistoryController({
+            state,
+            render,
+            isCurrent: () => state.user?.id === requestedOwner && requestedEpoch === historyEpoch,
+            storeOptions: historyStoreOptions,
+            cancelAnalysis: cancel,
+            getConfiguration,
+            getEnvelope: () => state.analyticsStudio?.envelope,
+            reuseLatest(config) {
+              clear();
+              Object.assign(state.analysis, config.options);
+              state.analyticsStudio.dataset = structuredClone(config.definition);
+              state.analyticsStudio.enabled = true;
+              state.analyticsStudio.page = config.definition ? 'dataset' : 'analysis';
+              state.analyticsStudio.replaySource = null;
+              render();
+            },
+            runSaved(p) {
+              clear();
+              Object.assign(state.analysis, p.configuration.options);
+              state.analyticsStudio.dataset = structuredClone(p.configuration.definition);
+              state.analyticsStudio.enabled = true;
+              state.analyticsStudio.page = 'analysis';
+              execute('analysis', {
+                rows: p.snapshot.rows,
+                options: p.configuration.options,
+                definition: p.configuration.definition,
+                hash: p.snapshot.hash,
+              });
+            },
+          });
+        return fn(historyController);
+      })
+      .catch(() => {
+        if (state.user?.id === requestedOwner && requestedEpoch === historyEpoch) {
+          state.analyticsStudio.history.loading = false;
+          state.analyticsStudio.history.busy = false;
+          state.analyticsStudio.history.error =
+            '保存機能を読み込めませんでした。分析は引き続き利用できます。';
+          if (state.view === 'analysis') render();
+        }
+      });
+  }
   let job = null;
   let worker = null,
     generation = 0,
@@ -62,6 +123,10 @@ export function createAnalysisController({
   }
   function synchronize() {
     if (owner !== state.user?.id) {
+      historyEpoch++;
+      historyController?.close();
+      historyController = null;
+      historyPending = null;
       clear();
       state.analysis = analysisDefaults();
       state.analyticsStudio = studioDefaults();
@@ -106,10 +171,12 @@ export function createAnalysisController({
     if (focusSelector) root.querySelector?.(focusSelector)?.focus({ preventScroll: true });
     if (showSongs) revealTreePanel('analysis-selection');
   }
-  function execute(purpose = 'analysis') {
+  function execute(purpose = 'analysis', saved = null) {
     synchronize();
     if (!state.user) return;
     clear();
+    historyController?.cancelTransient();
+    state.analyticsStudio.replaySource = saved ? { hash: saved.hash } : null;
     state.analysis.busy = true;
     const id = generation,
       userId = state.user.id;
@@ -127,9 +194,11 @@ export function createAnalysisController({
         id,
         jobId,
         studio,
-        rows: buildLibraryRows(state.library),
-        options,
-        datasetDefinition: studio ? state.analyticsStudio.dataset : null,
+        rows: saved ? saved.rows : buildLibraryRows(state.library),
+        options: saved ? saved.options : options,
+        datasetDefinition: saved ? saved.definition : studio ? state.analyticsStudio.dataset : null,
+        captureSnapshot: studio,
+        expectedSnapshotHash: saved?.hash,
         purpose,
         onProgress(progress) {
           if (!current() || !state.analyticsStudio) return;
@@ -145,6 +214,7 @@ export function createAnalysisController({
             state.analyticsStudio.envelope = envelope;
             state.analyticsStudio.job.state = envelope?.status || 'succeeded';
           }
+          if (envelope) void withHistory((h) => h.completed(envelope));
           worker?.terminate();
           worker = null;
           job = null;
@@ -174,18 +244,33 @@ export function createAnalysisController({
   root.addEventListener('click', (event) => {
     const button = event.target.closest('button');
     if (!button || !state.user) return;
+    if (button.dataset.historyAction) {
+      synchronize();
+      void withHistory((h) => h.handle(button));
+      return;
+    }
     if (button.dataset.studioAction || button.dataset.studioPreset) {
       synchronize();
       const action = button.dataset.studioAction,
         preset = button.dataset.studioPreset;
       if (preset && !Object.hasOwn(ANALYSIS_METHODS, preset)) return;
-      if (!preset && !['enable', 'disable', 'home', 'dataset', 'analysis'].includes(action)) return;
-      if (['dataset', 'home', 'analysis'].includes(action)) cancel();
+      if (
+        !preset &&
+        !['enable', 'disable', 'home', 'dataset', 'analysis', 'history'].includes(action)
+      )
+        return;
+      if (['dataset', 'home', 'analysis', 'history'].includes(action)) cancel();
       else clear();
       state.analyticsStudio ||= studioDefaults();
       state.analyticsStudio.enabled = action !== 'disable';
       state.analyticsStudio.page =
-        preset || action === 'analysis' ? 'analysis' : action === 'dataset' ? 'dataset' : 'home';
+        preset || action === 'analysis'
+          ? 'analysis'
+          : action === 'dataset'
+            ? 'dataset'
+            : action === 'history'
+              ? 'history'
+              : 'home';
       if (action === 'dataset') state.analyticsStudio.dataset ||= datasetDefaults();
       if (action === 'disable') {
         state.analyticsStudio.dataset = null;
@@ -202,7 +287,9 @@ export function createAnalysisController({
           state.analyticsStudio.dataset.preprocessing.transform = 'method';
         }
       }
+      if (action === 'history') state.analyticsStudio.history.loading = true;
       render();
+      if (action === 'history') void withHistory((h) => h.open());
       const heading = root.querySelector?.('h1');
       if (heading) {
         heading.tabIndex = -1;
@@ -419,6 +506,20 @@ export function createAnalysisController({
   root.addEventListener('change', (event) => {
     const input = event.target;
     if (!state.user) return;
+    if (input.dataset.historyImport !== undefined) {
+      const file = input.files?.[0];
+      if (file) void withHistory((h) => h.importFile(file));
+      input.value = '';
+      return;
+    }
+    if (input.dataset.historyPref) {
+      const field = input.dataset.historyPref;
+      if (['autosave', 'includeData', 'retentionDays'].includes(field))
+        void withHistory((h) =>
+          h.change(field, input.type === 'checkbox' ? input.checked : Number(input.value)),
+        );
+      return;
+    }
     if (input.dataset.datasetField || input.dataset.datasetMethod) {
       synchronize();
       clear();
