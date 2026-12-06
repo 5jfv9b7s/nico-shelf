@@ -2,7 +2,14 @@ import { validateEnvelope } from '../core/contracts.js';
 import { comparisonConfig, validateComparisonConfig, COMPARISON_MODELS } from './config.js';
 import { rescoreComparison } from './metrics.js';
 import { comparisonCsv } from './export.js';
-export function createComparisonController({ state, render, createWorker, getInput, onCompleted }) {
+export function createComparisonController({
+  root,
+  state,
+  render,
+  createWorker,
+  getInput,
+  onCompleted,
+}) {
   let worker = null,
     generation = 0;
   const c = () => state.analyticsStudio.comparison;
@@ -50,7 +57,7 @@ export function createComparisonController({ state, render, createWorker, getInp
           return;
         if (data.type === 'progress') {
           c().progress = data.payload;
-          const node = document.querySelector('[data-comparison-progress]');
+          const node = root?.querySelector('[data-comparison-progress]');
           if (node)
             node.textContent =
               '計算中：' +
@@ -77,6 +84,7 @@ export function createComparisonController({ state, render, createWorker, getInp
           const result = e.artifacts.find((a) => a.type === 'legacy-result').data;
           worker.terminate();
           worker = null;
+          generation++;
           c().busy = false;
           c().progress = null;
           state.analysis.busy = false;

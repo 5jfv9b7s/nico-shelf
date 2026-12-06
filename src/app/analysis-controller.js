@@ -124,6 +124,7 @@ export function createAnalysisController({
     owner = state.user?.id,
     library = state.library;
   const comparisonController = createComparisonController({
+    root,
     state,
     render,
     createWorker,

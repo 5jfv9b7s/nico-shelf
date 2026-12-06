@@ -34,7 +34,7 @@ export async function checkComparison({ page, name, output, report, layout }) {
   assert.ok(
     result.models.every((m) => m.predictions.length === result.n && m.status === 'succeeded'),
   );
-  assert.equal(await page.locator('.comparison-chart svg[role="img"]').count(), 2);
+  assert.equal(await page.locator('.comparison-charts svg[role="img"]').count(), 2);
   await layout('comparison:results');
   if (['desktop', 'mobile'].includes(name))
     await page.screenshot({ path: resolve(output, name + '-comparison.png'), fullPage: true });
