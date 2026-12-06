@@ -7,6 +7,13 @@ import { historyCurrentControls } from './history.js';
 import { table } from '../components/html.js';
 const num = (v, d = 3) => (Number.isFinite(v) ? esc(v.toFixed(d)) : '—');
 const pct = (v) => (Number.isFinite(v) ? esc((100 * v).toFixed(1)) + '%' : '—');
+const scoreLabel = (kind) =>
+  ({
+    'estimated-probability': '推定確率',
+    margin: '判定値',
+    'uncalibrated-leaf-share': '未校正の割合',
+    'training-prevalence': '学習側の対象割合',
+  })[kind] || kind;
 const status = (m) =>
   m.status === 'failed' ? '未完了' : m.status === 'partial' ? '未収束あり' : '完了';
 const choices = (items, value) =>
@@ -122,7 +129,7 @@ function curve(models, key, title) {
           '</li>',
       )
       .join('') +
-    '</ul><p>同点スコアをまとめて計算。描画は最大約300点、指標と出力は全評価点を使用します。</p></figure>'
+    '</ul><p>同点スコアをまとめて計算。描画は最大約300点、指標と出力は全評価点を使用します。同じ曲線は重なって表示されます。</p></figure>'
   );
 }
 function calibrationFigure(bins) {
@@ -159,7 +166,9 @@ function resultView(state) {
     '曲 / ' +
     r.plan.splits.length +
     '分割 / ' +
-    esc(r.plan.mode) +
+    esc(
+      { cv: '層化交差検証', holdout: '層化ホールドアウト', time: '登録日時の分割' }[r.plan.mode],
+    ) +
     '</p><p>多数派の基準は各学習側から計算しています。正解率だけで優劣を決めず、クラスの偏り・未収束・分割ごとの違いも確認してください。</p>';
   body += r.warnings.map((w) => '<p class="analysis-warning">' + esc(w) + '</p>').join('');
   if (r.thresholdAdjusted)
@@ -230,7 +239,7 @@ function resultView(state) {
           '<fieldset><legend>' +
           esc(m.label) +
           '：' +
-          esc(m.scoreKind) +
+          esc(scoreLabel(m.scoreKind)) +
           '</legend><label class="control-label">閾値<input type="number" data-comparison-threshold="' +
           m.id +
           '" value="' +
@@ -253,6 +262,23 @@ function resultView(state) {
       )
       .join('') +
     '</div></details>';
+  body +=
+    '<details class="analysis-help"><summary>判定件数を確認する（混同行列）</summary>' +
+    table(
+      [
+        'モデル',
+        '対象を対象と判定（TP）',
+        '対象外を対象と判定（FP）',
+        '対象を対象外と判定（FN）',
+        '対象外を対象外と判定（TN）',
+      ],
+      all.map((m) => [
+        esc(m.label),
+        ...['tp', 'fp', 'fn', 'tn'].map((k) => esc(m.metrics?.[k] ?? '—')),
+      ]),
+      '同じ評価曲の判定件数',
+    ) +
+    '</details>';
   const logistic = successful.find((m) => m.id === 'logistic');
   if (logistic)
     body +=
@@ -270,7 +296,7 @@ function resultView(state) {
       ) +
       '</details>';
   body +=
-    '<details class="analysis-help"><summary>学習設定・前処理・分割IDを確認する</summary><p>補完中央値・カテゴリの語彙・変換/尺度は各学習側だけでfitしています。全曲モデルは作っていません。</p><pre class="history-json">' +
+    '<details class="analysis-help"><summary>学習設定・前処理・分割IDを確認する</summary><p>補完中央値・カテゴリの語彙・変換/尺度は学習側だけで基準を決めています。全曲モデルは作っていません。</p><pre class="history-json">' +
     esc(
       JSON.stringify(
         { plan: r.plan, models: r.models.map((m) => ({ id: m.id, foldResults: m.foldResults })) },
@@ -311,7 +337,11 @@ function resultView(state) {
   if (successful.length < 2)
     body += '<p>モデル間の一致・不一致には、評価を完了したモデルが2種類以上必要です。</p>';
   body += table(
-    ['動画', '実際の対象', ...successful.map((m) => m.label + '：判定 / ' + m.scoreKind)],
+    [
+      '動画',
+      '実際の対象',
+      ...successful.map((m) => m.label + '：判定 / ' + scoreLabel(m.scoreKind)),
+    ],
     predictions.slice(page * 20, page * 20 + 20).map((p) => [
       '<a href="https://www.nicovideo.jp/watch/' +
         esc(p.id) +
@@ -529,7 +559,7 @@ export function comparisonWorkspace(state, rows, hero) {
       '同じ曲・ラベル・学習／評価の分割で、分類手法を比較する。',
     ) +
     studioToolbar(state) +
-    '<div class="comparison-workspace"><section class="panel comparison-settings"><h2>比較の条件</h2><p>マイリスト名の意味は推測せず、IDで分類します。対象をモデルごとに間引かず、前処理は各学習側だけでfitします。SVMを含む場合は最大2000曲、それ以外は3000曲です。</p><p>追加フィルタ：' +
+    '<div class="comparison-workspace"><section class="panel comparison-settings"><h2>比較の条件</h2><p>マイリスト名の意味は推測せず、IDで分類します。対象をモデルごとに間引かず、補完・変換の基準を学習側だけで決めます。SVMを含む場合は最大2000曲、それ以外は3000曲です。</p><p>追加フィルタ：' +
     esc(state.analyticsStudio.dataset?.name || 'なし') +
     '。期間・作者等はデータセット編集で設定できます。尺度設定は「手法標準」を使用してください。</p><fieldset' +
     (c.busy ? ' disabled' : '') +
