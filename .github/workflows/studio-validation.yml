@@ -44,12 +44,12 @@ jobs:
       - name: Source ZIPs
         if: always() && steps.browser.outcome == 'success'
         env:
-          NICO_STUDIO_BASE: 07efa4536f18214c5a5176a88f1ecfc595aaa0a3
+          NICO_STUDIO_BASE: 7c393c8b50dd2ad6fbe11b8aeaaafd6119dabdd2
         run: python3 scripts/package-studio-release.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: nico-shelf-v0.30.0-history
+          name: nico-shelf-v0.31.0-comparison
           path: |
             browser-report/
             _release/

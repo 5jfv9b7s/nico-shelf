@@ -110,4 +110,6 @@ export const METHOD_CATALOG = Object.freeze(
   ),
 );
 export const methodMetadata = (id) =>
-  METHOD_CATALOG.find((m) => m.id === id || m.legacyId === id) || null;
+  ['comparison.classifiers', 'comparison'].includes(id)
+    ? { id: 'comparison.classifiers', legacyId: 'comparison', label: 'モデル比較', version: 1 }
+    : METHOD_CATALOG.find((m) => m.id === id || m.legacyId === id) || null;

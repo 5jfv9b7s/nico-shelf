@@ -1,4 +1,5 @@
 import { historyDefaults } from '../history/state.js';
+import { comparisonDefaults } from '../comparison/config.js';
 export const studioDefaults = () => ({
   enabled: false,
   page: 'home',
@@ -10,4 +11,5 @@ export const studioDefaults = () => ({
   previewError: '',
   history: historyDefaults(),
   replaySource: null,
+  comparison: comparisonDefaults(),
 });
