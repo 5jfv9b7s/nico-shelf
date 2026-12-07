@@ -1,4 +1,5 @@
 import { methodMetadata } from '../methods/catalog.js';
+import { validateComparisonResult } from '../comparison/contracts.js';
 export const ANALYTICS_SCHEMA_VERSION = 1;
 export const completionStatus = (result) =>
   result.partial === true || result.comparisonComplete === false ? 'partial' : 'succeeded';
@@ -88,5 +89,6 @@ export function validateEnvelope(value) {
     JSON.stringify(result.options) !== JSON.stringify(value.effectiveParams)
   )
     throw new AnalysisError('INVALID_ARTIFACT', '互換結果と実行条件が一致しません');
+  if (value.methodId === 'comparison.classifiers') validateComparisonResult(result);
   return value;
 }

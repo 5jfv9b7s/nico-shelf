@@ -6,8 +6,9 @@ import { ALL_METRICS } from '../datasets/derived.js';
 import { validateDefinition } from '../datasets/definition.js';
 import { validateSnapshot } from './snapshot.js';
 import { datasetFingerprint } from '../core/fingerprint.js';
+import { validateComparisonConfig } from '../comparison/config.js';
 export const HISTORY_VERSION = 1,
-  APP_ANALYTICS_VERSION = '0.30.0',
+  APP_ANALYTICS_VERSION = '0.31.0',
   PACKAGE_LIMIT = 32 * 1024 * 1024;
 export { preferenceDefaults, historyDefaults } from './state.js';
 export function storageError(code, message) {
@@ -125,6 +126,7 @@ export function validateConfiguration(input) {
     schemaVersion: 1,
     options,
     definition: input.definition ? validateDefinition(input.definition, options.method) : null,
+    ...(input.comparison ? { comparison: validateComparisonConfig(input.comparison) } : {}),
   };
 }
 export async function configurationRecord(input) {
@@ -164,7 +166,13 @@ export async function validateAnalysisPackage(value) {
     throw storageError('INVALID_PACKAGE', '対応する分析パッケージJSONを指定してください');
   const configuration = validateConfiguration(value.configuration),
     envelope = validateEnvelope(value.envelope);
-  if (configuration.options.method !== envelope.legacyMethodId)
+  if (
+    envelope.methodId === 'comparison.classifiers'
+      ? !configuration.comparison ||
+        JSON.stringify(configuration.comparison) !==
+          JSON.stringify(envelope.effectiveParams.comparison)
+      : configuration.options.method !== envelope.legacyMethodId || configuration.comparison
+  )
     throw storageError('INVALID_PACKAGE', '条件と結果の分析方法が一致しません');
   if (envelope.artifacts.some((a) => a.type === 'dataset-snapshot'))
     throw storageError('INVALID_PACKAGE', '入力データは結果と分けて指定してください');
@@ -196,7 +204,12 @@ export async function parseHistoryFile(text) {
   }
   if (value?.format === 'nico-shelf-analysis')
     return { kind: 'analysis', package: await validateAnalysisPackage(value) };
-  if (value?.schemaVersion === 1 && value.definition && value.options && !value.records)
+  if (
+    value?.schemaVersion === 1 &&
+    Object.hasOwn(value, 'definition') &&
+    value.options &&
+    !Object.hasOwn(value, 'records')
+  )
     return { kind: 'definition', configuration: validateConfiguration(value) };
   throw storageError(
     'INVALID_PACKAGE',

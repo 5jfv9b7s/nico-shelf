@@ -1,4 +1,6 @@
 import { normalizeLegacyOptions } from './analytics/compat/v027.js';
+import { createComparisonController } from './analytics/comparison/controller.js';
+import { comparisonDefaults } from './analytics/comparison/config.js';
 import { datasetDefaults } from './analytics/datasets/definition.js';
 import { fixedScaling } from './analytics/datasets/processing.js';
 import {
@@ -33,8 +35,18 @@ export function createAnalysisController({
     historyPending = null,
     historyEpoch = 0;
   const getConfiguration = () => ({
-    options: normalizeLegacyOptions(state.analysis),
+    options: normalizeLegacyOptions({
+      ...state.analysis,
+      ...(state.analyticsStudio?.page === 'comparison' ||
+      state.analyticsStudio?.envelope?.methodId === 'comparison.classifiers'
+        ? { method: 'logistic' }
+        : {}),
+    }),
     definition: state.analyticsStudio?.dataset ?? null,
+    ...(state.analyticsStudio?.page === 'comparison' ||
+    state.analyticsStudio?.envelope?.methodId === 'comparison.classifiers'
+      ? { comparison: state.analyticsStudio.comparison.config }
+      : {}),
   });
   function withHistory(fn) {
     const requestedOwner = state.user?.id,
@@ -59,6 +71,10 @@ export function createAnalysisController({
               state.analyticsStudio.dataset = structuredClone(config.definition);
               state.analyticsStudio.enabled = true;
               state.analyticsStudio.page = config.definition ? 'dataset' : 'analysis';
+              if (config.comparison) {
+                state.analyticsStudio.comparison.config = structuredClone(config.comparison);
+                state.analyticsStudio.page = 'comparison';
+              }
               state.analyticsStudio.replaySource = null;
               render();
             },
@@ -68,6 +84,20 @@ export function createAnalysisController({
               state.analyticsStudio.dataset = structuredClone(p.configuration.definition);
               state.analyticsStudio.enabled = true;
               state.analyticsStudio.page = 'analysis';
+              if (p.configuration.comparison) {
+                state.analyticsStudio.comparison.config = structuredClone(
+                  p.configuration.comparison,
+                );
+                state.analyticsStudio.page = 'comparison';
+                executeComparison({
+                  rows: p.snapshot.rows,
+                  options: p.configuration.options,
+                  definition: p.configuration.definition,
+                  comparison: p.configuration.comparison,
+                  hash: p.snapshot.hash,
+                });
+                return;
+              }
               execute('analysis', {
                 rows: p.snapshot.rows,
                 options: p.configuration.options,
@@ -93,7 +123,31 @@ export function createAnalysisController({
     generation = 0,
     owner = state.user?.id,
     library = state.library;
+  const comparisonController = createComparisonController({
+    root,
+    state,
+    render,
+    createWorker,
+    getInput: () => ({
+      rows: buildLibraryRows(state.library),
+      options: normalizeLegacyOptions({ ...state.analysis, method: 'logistic' }),
+      definition: state.analyticsStudio.dataset,
+      comparison: state.analyticsStudio.comparison.config,
+    }),
+    onCompleted: (e) => void withHistory((h) => h.completed(e)),
+  });
+  function executeComparison(saved = null) {
+    synchronize();
+    if (!state.user) return;
+    clear();
+    historyController?.cancelTransient();
+    state.analyticsStudio.comparison ||= comparisonDefaults();
+    state.analyticsStudio.page = 'comparison';
+    state.analyticsStudio.replaySource = saved ? { hash: saved.hash } : null;
+    comparisonController.execute(saved);
+  }
   function cancel() {
+    comparisonController.cancel();
     generation++;
     if (job) job.cancel();
     else worker?.terminate();
@@ -115,6 +169,7 @@ export function createAnalysisController({
     state.analysis.selection = null;
     state.analysis.treeExpansion = {};
     if (state.analyticsStudio) {
+      comparisonController.reset();
       state.analyticsStudio.envelope = null;
       state.analyticsStudio.preview = null;
       state.analyticsStudio.previewError = '';
@@ -244,6 +299,11 @@ export function createAnalysisController({
   root.addEventListener('click', (event) => {
     const button = event.target.closest('button');
     if (!button || !state.user) return;
+    if (button.dataset.comparisonAction) {
+      synchronize();
+      if (button.dataset.comparisonAction === 'run') return executeComparison();
+      return comparisonController.handle(button);
+    }
     if (button.dataset.historyAction) {
       synchronize();
       void withHistory((h) => h.handle(button));
@@ -256,10 +316,12 @@ export function createAnalysisController({
       if (preset && !Object.hasOwn(ANALYSIS_METHODS, preset)) return;
       if (
         !preset &&
-        !['enable', 'disable', 'home', 'dataset', 'analysis', 'history'].includes(action)
+        !['enable', 'disable', 'home', 'dataset', 'analysis', 'history', 'comparison'].includes(
+          action,
+        )
       )
         return;
-      if (['dataset', 'home', 'analysis', 'history'].includes(action)) cancel();
+      if (['dataset', 'home', 'analysis', 'history', 'comparison'].includes(action)) cancel();
       else clear();
       state.analyticsStudio ||= studioDefaults();
       state.analyticsStudio.enabled = action !== 'disable';
@@ -270,7 +332,9 @@ export function createAnalysisController({
             ? 'dataset'
             : action === 'history'
               ? 'history'
-              : 'home';
+              : action === 'comparison'
+                ? 'comparison'
+                : 'home';
       if (action === 'dataset') state.analyticsStudio.dataset ||= datasetDefaults();
       if (action === 'disable') {
         state.analyticsStudio.dataset = null;
@@ -506,6 +570,14 @@ export function createAnalysisController({
   root.addEventListener('change', (event) => {
     const input = event.target;
     if (!state.user) return;
+    if (
+      input.dataset.comparisonField ||
+      input.dataset.comparisonThreshold ||
+      input.dataset.comparisonTie
+    ) {
+      synchronize();
+      return comparisonController.change(input);
+    }
     if (input.dataset.historyImport !== undefined) {
       const file = input.files?.[0];
       if (file) void withHistory((h) => h.importFile(file));

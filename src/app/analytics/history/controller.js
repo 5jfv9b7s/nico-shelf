@@ -99,7 +99,10 @@ export function createHistoryController({
     return {
       definition: {
         ...d,
-        name: d.config.definition?.name || methodMetadata(d.config.options.method).label + 'の条件',
+        name:
+          d.config.definition?.name ||
+          methodMetadata(d.config.comparison ? 'comparison' : d.config.options.method).label +
+            'の条件',
         createdAt: Date.now(),
         pinned: false,
       },
@@ -301,7 +304,8 @@ export function createHistoryController({
                 ...d,
                 name:
                   d.config.definition?.name ||
-                  methodMetadata(d.config.options.method).label + 'の条件',
+                  methodMetadata(d.config.comparison ? 'comparison' : d.config.options.method)
+                    .label + 'の条件',
                 createdAt: Date.now(),
                 pinned: true,
               },

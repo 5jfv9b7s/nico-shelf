@@ -70,7 +70,19 @@ root.addEventListener(
   true,
 );
 const historyStoreOptions = {};
-const controller = createAnalysisController({ root, state, render, historyStoreOptions });
+const workerStarts = [];
+const controller = createAnalysisController({
+  root,
+  state,
+  render,
+  historyStoreOptions,
+  createWorker: () => {
+    workerStarts.push(Date.now());
+    return new Worker(new URL('../../src/app/analytics/worker.js', import.meta.url), {
+      type: 'module',
+    });
+  },
+});
 root.addEventListener('click', (event) => {
   const button = event.target.closest('button[data-view]');
   if (button) {
@@ -85,5 +97,6 @@ window.nicoBrowserCheck = {
   trace,
   historyStoreOptions,
   createHistoryStore,
+  workerStarts,
 };
 render();

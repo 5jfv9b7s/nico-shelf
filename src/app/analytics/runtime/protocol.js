@@ -11,6 +11,7 @@ import {
 } from '../core/contracts.js';
 import { runStudioAnalysis } from './run.js';
 import { runAnalysis } from '../engine.js';
+import { runComparison } from '../comparison/run.js';
 
 export async function handleAnalysisMessage(data, post) {
   // v0.27 callers retain the exact response shape.
@@ -36,9 +37,30 @@ export async function handleAnalysisMessage(data, post) {
   try {
     requireRecord(data, 'ジョブ');
     requireRunIdentity(data.jobId, data.ownerGeneration);
-    if (data.schemaVersion !== 1 || !['start', 'preview', 'validate-package'].includes(data.type))
+    if (
+      data.schemaVersion !== 1 ||
+      !['start', 'preview', 'validate-package', 'compare'].includes(data.type)
+    )
       throw new AnalysisError('INVALID_JOB', '対応していない実行メッセージです');
     requireRecord(data.payload, 'ジョブ内容');
+    if (data.type === 'compare') {
+      try {
+        reply(
+          'result',
+          await runComparison(data.payload.rows, data.payload, {
+            runId: data.jobId,
+            ownerGeneration: data.ownerGeneration,
+            datasetHash: data.payload.expectedSnapshotHash,
+            reportProgress: (p) => reply('progress', p),
+          }),
+        );
+      } catch (error) {
+        if (error?.constructor === Error)
+          throw new AnalysisError('COMPARISON_INPUT', error.message);
+        throw error;
+      }
+      return;
+    }
     if (data.type === 'validate-package') {
       reply('package-result', await parseHistoryFile(data.payload.text));
       return;

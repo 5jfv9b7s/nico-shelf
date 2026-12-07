@@ -59,7 +59,10 @@ export function projectSnapshotRows(rows, options, definition) {
         id: p.id,
         ...(p.name != null ? { name: p.name } : {}),
         ...(p.present !== undefined ? { present: p.present } : {}),
-        ...((definition?.scope?.addedFrom || definition?.scope?.addedTo) && p.added_at != null
+        ...((options.snapshotRegistrationTimes === true ||
+          definition?.scope?.addedFrom ||
+          definition?.scope?.addedTo) &&
+        p.added_at != null
           ? { added_at: p.added_at }
           : {}),
       }));
