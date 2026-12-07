@@ -1,4 +1,4 @@
-import { parseHistoryFile } from '../history/contracts.js';
+import { parseHistoryFile, validateConfiguration } from '../history/contracts.js';
 import { captureSnapshot } from '../history/snapshot.js';
 import { prepareDatasetPreview } from '../datasets/preview.js';
 import { prepareDataset } from '../core/fingerprint.js';
@@ -12,6 +12,8 @@ import {
 import { runStudioAnalysis } from './run.js';
 import { runAnalysis } from '../engine.js';
 import { runComparison } from '../comparison/run.js';
+import { runPipelineUnit } from '../pipeline/run.js';
+import { validateCheckpoint } from '../pipeline/checkpoint.js';
 
 export async function handleAnalysisMessage(data, post) {
   // v0.27 callers retain the exact response shape.
@@ -39,10 +41,51 @@ export async function handleAnalysisMessage(data, post) {
     requireRunIdentity(data.jobId, data.ownerGeneration);
     if (
       data.schemaVersion !== 1 ||
-      !['start', 'preview', 'validate-package', 'compare'].includes(data.type)
+      ![
+        'start',
+        'preview',
+        'validate-package',
+        'compare',
+        'pipeline-unit',
+        'pipeline-import',
+      ].includes(data.type)
     )
       throw new AnalysisError('INVALID_JOB', '対応していない実行メッセージです');
     requireRecord(data.payload, 'ジョブ内容');
+    if (data.type === 'pipeline-unit' || data.type === 'pipeline-import') {
+      try {
+        if (data.type === 'pipeline-import') {
+          const text = data.payload.text;
+          if (typeof text !== 'string' || new TextEncoder().encode(text).length > 32 * 1024 * 1024)
+            throw Error('チェックポイントJSONは32MB以内です');
+          let parsed;
+          try {
+            parsed = JSON.parse(text);
+          } catch {
+            throw Error('JSONを読み取れませんでした');
+          }
+          if (
+            parsed?.schemaVersion === 1 &&
+            parsed.options &&
+            parsed.pipeline &&
+            Object.hasOwn(parsed, 'definition')
+          )
+            reply('pipeline-definition', validateConfiguration(parsed));
+          else reply('pipeline-checkpoint', await validateCheckpoint(parsed));
+        } else
+          reply(
+            'pipeline-unit-result',
+            await runPipelineUnit(data.payload, {
+              runId: data.jobId,
+              ownerGeneration: data.ownerGeneration,
+            }),
+          );
+      } catch (error) {
+        if (error?.constructor === Error) throw new AnalysisError('PIPELINE_INPUT', error.message);
+        throw error;
+      }
+      return;
+    }
     if (data.type === 'compare') {
       try {
         reply(

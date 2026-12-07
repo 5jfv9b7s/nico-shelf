@@ -1,5 +1,6 @@
 import { historyDefaults } from '../history/state.js';
 import { comparisonDefaults } from '../comparison/config.js';
+import { pipelineDefaults } from '../pipeline/config.js';
 export const studioDefaults = () => ({
   enabled: false,
   page: 'home',
@@ -12,4 +13,5 @@ export const studioDefaults = () => ({
   history: historyDefaults(),
   replaySource: null,
   comparison: comparisonDefaults(),
+  pipeline: pipelineDefaults(),
 });

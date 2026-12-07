@@ -1,3 +1,4 @@
+import { createPipelineController } from './analytics/pipeline/controller.js';
 import { normalizeLegacyOptions } from './analytics/compat/v027.js';
 import { createComparisonController } from './analytics/comparison/controller.js';
 import { comparisonDefaults } from './analytics/comparison/config.js';
@@ -34,20 +35,27 @@ export function createAnalysisController({
   let historyController = null,
     historyPending = null,
     historyEpoch = 0;
-  const getConfiguration = () => ({
-    options: normalizeLegacyOptions({
-      ...state.analysis,
-      ...(state.analyticsStudio?.page === 'comparison' ||
-      state.analyticsStudio?.envelope?.methodId === 'comparison.classifiers'
-        ? { method: 'logistic' }
-        : {}),
-    }),
-    definition: state.analyticsStudio?.dataset ?? null,
-    ...(state.analyticsStudio?.page === 'comparison' ||
-    state.analyticsStudio?.envelope?.methodId === 'comparison.classifiers'
-      ? { comparison: state.analyticsStudio.comparison.config }
-      : {}),
-  });
+  const getConfiguration = () => {
+    const studio = state.analyticsStudio;
+    const mode = ['pipeline', 'comparison'].includes(studio?.page)
+      ? studio.page
+      : studio?.page === 'history' && ['pipeline', 'comparison'].includes(studio?.lastWorkspace)
+        ? studio.lastWorkspace
+        : studio?.envelope?.legacyMethodId;
+    return {
+      options: normalizeLegacyOptions({
+        ...state.analysis,
+        ...(mode === 'pipeline'
+          ? { method: 'correlation' }
+          : mode === 'comparison'
+            ? { method: 'logistic' }
+            : {}),
+      }),
+      definition: studio?.dataset ?? null,
+      ...(mode === 'comparison' ? { comparison: studio.comparison.config } : {}),
+      ...(mode === 'pipeline' ? { pipeline: studio.pipeline.definition } : {}),
+    };
+  };
   function withHistory(fn) {
     const requestedOwner = state.user?.id,
       requestedEpoch = historyEpoch;
@@ -71,6 +79,11 @@ export function createAnalysisController({
               state.analyticsStudio.dataset = structuredClone(config.definition);
               state.analyticsStudio.enabled = true;
               state.analyticsStudio.page = config.definition ? 'dataset' : 'analysis';
+              if (config.pipeline) {
+                state.analyticsStudio.pipeline.definition = structuredClone(config.pipeline);
+                state.analyticsStudio.pipeline.inputOverride = null;
+                state.analyticsStudio.page = 'pipeline';
+              }
               if (config.comparison) {
                 state.analyticsStudio.comparison.config = structuredClone(config.comparison);
                 state.analyticsStudio.page = 'comparison';
@@ -84,6 +97,17 @@ export function createAnalysisController({
               state.analyticsStudio.dataset = structuredClone(p.configuration.definition);
               state.analyticsStudio.enabled = true;
               state.analyticsStudio.page = 'analysis';
+              if (p.configuration.pipeline) {
+                state.analyticsStudio.pipeline.definition = structuredClone(
+                  p.configuration.pipeline,
+                );
+                state.analyticsStudio.pipeline.inputOverride = p.snapshot;
+                state.analyticsStudio.pipeline.checkpoint = null;
+                state.analyticsStudio.pipeline.stale = false;
+                state.analyticsStudio.page = 'pipeline';
+                launchPipeline({ fresh: true });
+                return;
+              }
               if (p.configuration.comparison) {
                 state.analyticsStudio.comparison.config = structuredClone(
                   p.configuration.comparison,
@@ -136,6 +160,31 @@ export function createAnalysisController({
     }),
     onCompleted: (e) => void withHistory((h) => h.completed(e)),
   });
+  const pipelineController = createPipelineController({
+    state,
+    root,
+    render,
+    createWorker,
+    getInput: () => ({
+      rows: state.analyticsStudio.pipeline.inputOverride?.rows || buildLibraryRows(state.library),
+      configuration: {
+        options: normalizeLegacyOptions({ ...state.analysis, method: 'correlation' }),
+        definition: state.analyticsStudio.dataset,
+        pipeline: state.analyticsStudio.pipeline.definition,
+      },
+    }),
+    onCompleted: (e) => void withHistory((h) => h.completed(e)),
+  });
+  function launchPipeline(settings) {
+    synchronize();
+    if (!state.user) return;
+    cancel();
+    historyController?.cancelTransient();
+    state.analysis.result = null;
+    state.analyticsStudio.envelope = null;
+    state.analyticsStudio.page = 'pipeline';
+    pipelineController.run(settings);
+  }
   function executeComparison(saved = null) {
     synchronize();
     if (!state.user) return;
@@ -147,6 +196,7 @@ export function createAnalysisController({
     comparisonController.execute(saved);
   }
   function cancel() {
+    pipelineController.stop();
     comparisonController.cancel();
     generation++;
     if (job) job.cancel();
@@ -170,6 +220,7 @@ export function createAnalysisController({
     state.analysis.treeExpansion = {};
     if (state.analyticsStudio) {
       comparisonController.reset();
+      pipelineController.invalidate();
       state.analyticsStudio.envelope = null;
       state.analyticsStudio.preview = null;
       state.analyticsStudio.previewError = '';
@@ -299,6 +350,18 @@ export function createAnalysisController({
   root.addEventListener('click', (event) => {
     const button = event.target.closest('button');
     if (!button || !state.user) return;
+    if (button.dataset.pipelineAction) {
+      synchronize();
+      const action = button.dataset.pipelineAction;
+      if (action === 'run' || action === 'step' || action === 'new')
+        return launchPipeline({ step: action === 'step', fresh: action === 'new' });
+      if (action === 'handoff') {
+        const envelope = state.analyticsStudio.envelope;
+        cancel();
+        return pipelineController.handoff(envelope);
+      }
+      return pipelineController.handle(button);
+    }
     if (button.dataset.comparisonAction) {
       synchronize();
       if (button.dataset.comparisonAction === 'run') return executeComparison();
@@ -316,15 +379,24 @@ export function createAnalysisController({
       if (preset && !Object.hasOwn(ANALYSIS_METHODS, preset)) return;
       if (
         !preset &&
-        !['enable', 'disable', 'home', 'dataset', 'analysis', 'history', 'comparison'].includes(
-          action,
-        )
+        ![
+          'enable',
+          'disable',
+          'home',
+          'dataset',
+          'analysis',
+          'history',
+          'comparison',
+          'pipeline',
+        ].includes(action)
       )
         return;
-      if (['dataset', 'home', 'analysis', 'history', 'comparison'].includes(action)) cancel();
+      if (['dataset', 'home', 'analysis', 'history', 'comparison', 'pipeline'].includes(action))
+        cancel();
       else clear();
       state.analyticsStudio ||= studioDefaults();
       state.analyticsStudio.enabled = action !== 'disable';
+      if (action === 'history') state.analyticsStudio.lastWorkspace = state.analyticsStudio.page;
       state.analyticsStudio.page =
         preset || action === 'analysis'
           ? 'analysis'
@@ -334,7 +406,9 @@ export function createAnalysisController({
               ? 'history'
               : action === 'comparison'
                 ? 'comparison'
-                : 'home';
+                : action === 'pipeline'
+                  ? 'pipeline'
+                  : 'home';
       if (action === 'dataset') state.analyticsStudio.dataset ||= datasetDefaults();
       if (action === 'disable') {
         state.analyticsStudio.dataset = null;
@@ -570,6 +644,14 @@ export function createAnalysisController({
   root.addEventListener('change', (event) => {
     const input = event.target;
     if (!state.user) return;
+    if (input.dataset.pipelineImport !== undefined) {
+      const file = input.files?.[0];
+      if (file) void pipelineController.importFile(file);
+      input.value = '';
+      return;
+    }
+    if (input.dataset.pipelineGlobal || input.dataset.pipelineNode)
+      return pipelineController.change(input);
     if (
       input.dataset.comparisonField ||
       input.dataset.comparisonThreshold ||

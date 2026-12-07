@@ -1,3 +1,4 @@
+import { checkPipeline } from './browser-pipeline.mjs';
 import { checkComparison } from './browser-comparison.mjs';
 import { checkHistory, checkHistoryTransactions } from './browser-history.mjs';
 import assert from 'node:assert/strict';
@@ -68,7 +69,7 @@ try {
           width = innerWidth;
         const bad = [
           ...document.querySelectorAll(
-            '.analysis-controls select, .analysis-controls .control-label > input, .analysis-help > summary, #analysis-run, .dataset-grid select, .dataset-grid input:not([type="checkbox"]), .dataset-workspace button, .history-workspace button, .history-preferences select, .comparison-workspace button, .comparison-grid input, .comparison-grid select, .studio-goal, .studio-method-list .btn, .studio-toolbar .btn',
+            '.analysis-controls select, .analysis-controls .control-label > input, .analysis-help > summary, #analysis-run, .dataset-grid select, .dataset-grid input:not([type="checkbox"]), .dataset-workspace button, .history-workspace button, .history-preferences select, .comparison-workspace button, .comparison-grid input, .comparison-grid select, .pipeline-workspace button, .pipeline-controls input, .pipeline-controls select, .studio-goal, .studio-method-list .btn, .studio-toolbar .btn',
           ),
         ]
           .filter(
@@ -366,6 +367,7 @@ try {
     await checkHistory({ page, name, output, report, layout });
     if (name === 'desktop') await checkHistoryTransactions(page, report);
     await checkComparison({ page, name, output, report, layout });
+    await checkPipeline({ page, name, output, report, layout });
     await page.locator('[data-studio-action="disable"]').click();
     assert.equal(
       await page.evaluate(() => window.nicoBrowserCheck.state.analyticsStudio.enabled),

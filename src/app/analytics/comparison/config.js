@@ -38,6 +38,11 @@ export const comparisonDefaults = () => ({
 });
 export function validateComparisonConfig(input) {
   if (
+    input?.pcaComponents !== undefined &&
+    (!Number.isInteger(input.pcaComponents) || input.pcaComponents < 0 || input.pcaComponents > 8)
+  )
+    throw Error('学習側PCAの成分数を確認してください');
+  if (
     !input ||
     input.schemaVersion !== 1 ||
     !Array.isArray(input.models) ||
@@ -75,5 +80,6 @@ export function validateComparisonConfig(input) {
     holdout: input.holdout,
     timePlaylist: input.timePlaylist,
     thresholds,
+    ...(input.pcaComponents ? { pcaComponents: input.pcaComponents } : {}),
   };
 }

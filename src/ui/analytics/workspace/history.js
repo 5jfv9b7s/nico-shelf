@@ -50,12 +50,12 @@ function savedResult(p, run) {
     '曲 / ' +
     (snapshot ? '入力データあり' : '入力データなし（同じデータでの再実行は不可）') +
     '</p><div class="analysis-actions">' +
-    action('rerun', '保存した入力で新しく再実行', '', !snapshot || p.appVersion !== '0.31.0') +
+    action('rerun', '保存した入力で新しく再実行', '', !snapshot || p.appVersion !== '0.32.0') +
     action('latest', '最新データで条件を再利用') +
     action('export', 'このパッケージを書き出す') +
     action('close-result', '結果表示を閉じる') +
     '</div>';
-  if (p.appVersion !== '0.31.0')
+  if (p.appVersion !== '0.32.0')
     body +=
       '<p>アプリの版が異なるため、同じ数値の再現は保証できません。同じ入力での再実行は無効です。</p>';
   const metrics = Object.entries(e.metrics).slice(0, 50);
@@ -86,6 +86,7 @@ function savedResult(p, run) {
     );
   const labels = {
     models: '比較したモデルと評価',
+    steps: 'パイプラインのステップ',
     coefficients: '係数',
     loadings: '負荷量',
     explained: '寄与率',
@@ -148,7 +149,7 @@ export function historyCurrentControls(state) {
       h?.busy || h?.savedExecution === e.runId,
     ) +
     action('export-current', '分析パッケージJSONを書き出す', '', h?.busy) +
-    '<button class="btn subtle" data-studio-action="history">保存設定・履歴を開く</button></div>' +
+    '<button class="btn subtle" data-studio-action="history">保存設定・履歴を開く</button><button class="btn subtle" data-pipeline-action="handoff">この入力で次の分析を組む</button></div>' +
     (h?.error ? '<p role="alert">' + esc(h.error) + '</p>' : '') +
     '</section>'
   );

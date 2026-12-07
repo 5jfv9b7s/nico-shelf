@@ -22,8 +22,9 @@ import { requireRunIdentity, validateEnvelope } from '../core/contracts.js';
 import { comparisonPlan } from './splits.js';
 import { COMPARISON_ID, COMPARISON_MODELS, validateComparisonConfig } from './config.js';
 import { scoreComparisonModel } from './metrics.js';
+import { fitPcaTransform, transformPcaValues } from '../pipeline/pca-transform.js';
 
-function trainPredict(id, training, testing, options, budget, fold) {
+function trainPredict(id, training, testing, options, budget, fold, pcaComponents = 0) {
   const fitted = fitTreeFeatures(training, options),
     raw = transformTreeFeatures(training, fitted),
     test = transformTreeFeatures(testing, fitted),
@@ -35,10 +36,23 @@ function trainPredict(id, training, testing, options, budget, fold) {
     output,
     converged = true,
     params;
+  let transformedFeatures = fitted.features,
+    pca = null;
+  if (pcaComponents) {
+    const fit = fitPcaTransform(values, pcaComponents);
+    pca = fit.model;
+    values = fit.values;
+    testValues = transformPcaValues(testValues, pca);
+    transformedFeatures = Array.from({ length: pcaComponents }, (_, i) => ({
+      key: 'pipeline.pc' + (i + 1),
+      label: '第' + (i + 1) + '主成分',
+      type: 'numeric',
+    }));
+  }
   if (id === 'logistic' || id.startsWith('svm-')) {
-    scaling = fitLogisticScaling(values, fitted.features, options.logCounts);
-    testValues = scaleLogisticValues(testValues, fitted.features, scaling, options.logCounts);
-    values = scaleLogisticValues(values, fitted.features, scaling, options.logCounts);
+    scaling = fitLogisticScaling(values, transformedFeatures, options.logCounts);
+    testValues = scaleLogisticValues(testValues, transformedFeatures, scaling, options.logCounts);
+    values = scaleLogisticValues(values, transformedFeatures, scaling, options.logCounts);
   }
   if (id === 'logistic') {
     params = {
@@ -103,6 +117,7 @@ function trainPredict(id, training, testing, options, budget, fold) {
       imputedTraining: raw.imputed,
       imputedTesting: test.imputed,
       scaling,
+      ...(pca ? { pca, outputFeatures: transformedFeatures } : {}),
     },
   };
 }
@@ -165,10 +180,15 @@ export async function runComparison(rows, input, context) {
     },
     { value: 0.5, tie: 'negative' },
   );
-  let finished = 0;
+  let finished = 0,
+    remainingWork = context.workLimit ?? Infinity;
   for (const id of config.models) {
     const start = performance.now(),
-      budget = { work: 0, scans: 0, limit: id === 'tree' ? 20000000 : 60000000 },
+      budget = {
+        work: 0,
+        scans: 0,
+        limit: Math.max(0, Math.min(remainingWork, id === 'tree' ? 20000000 : 60000000)),
+      },
       predictions = [],
       foldResults = [],
       warnings = [];
@@ -185,7 +205,15 @@ export async function runComparison(rows, input, context) {
         });
         const train = split.trainIds.map((x) => byId.get(x)),
           test = split.testIds.map((x) => byId.get(x));
-        const fitted = trainPredict(id, train, test, baseOptions, budget, split.fold);
+        const fitted = trainPredict(
+          id,
+          train,
+          test,
+          baseOptions,
+          budget,
+          split.fold,
+          config.pcaComponents || 0,
+        );
         if (!fitted.converged) {
           status = 'partial';
           warnings.push('分割' + split.fold + 'が未収束です。途中のモデルで評価しています');
@@ -222,6 +250,7 @@ export async function runComparison(rows, input, context) {
       foldResults.length = 0;
       warnings.push('このモデルは共通の全評価曲を完了していないため比較値を表示しません');
     }
+    remainingWork -= budget.work + budget.scans;
     models.push(
       scoreComparisonModel(
         {
