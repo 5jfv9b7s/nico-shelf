@@ -258,7 +258,10 @@ export function createPipelineController({
     if (action === 'checkpoint' && p().checkpoint)
       return download(p().checkpoint, 'nico-shelf-pipeline-checkpoint.json');
     if (action === 'definition')
-      return download(getInput().configuration, 'nico-shelf-pipeline-definition.json');
+      return download(
+        { schemaVersion: 1, ...getInput().configuration },
+        'nico-shelf-pipeline-definition.json',
+      );
     if (action === 'csv') {
       const a = p().checkpoint?.completed.find((a) => a.nodeId === p().selected);
       if (!a) return;
