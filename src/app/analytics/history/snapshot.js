@@ -24,7 +24,8 @@ function numericSources(options, definition) {
     for (const field of ['views', 'duration', 'published_at']) fields.add(field);
   if (
     options.treeTarget === 'views' &&
-    ['tree', 'logistic', 'svm', 'forest'].includes(options.method)
+    (options.snapshotClassificationTargets === true ||
+      ['tree', 'logistic', 'svm', 'forest'].includes(options.method))
   )
     fields.add('views');
   const s = definition?.scope;
@@ -71,7 +72,8 @@ export function projectSnapshotRows(rows, options, definition) {
       if (row.userMeta?.rating !== undefined) meta.rating = row.userMeta.rating;
     if (
       options.treeTarget === 'favorite' &&
-      ['tree', 'logistic', 'svm', 'forest'].includes(options.method) &&
+      (options.snapshotClassificationTargets === true ||
+        ['tree', 'logistic', 'svm', 'forest'].includes(options.method)) &&
       row.userMeta?.favorite !== undefined
     )
       meta.favorite = row.userMeta.favorite;

@@ -5018,3 +5018,123 @@ button.scatter-legend-entry:focus-visible {
     padding: 10px;
   }
 }
+
+.pipeline-workspace {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+.pipeline-workspace > .panel {
+  min-width: 0;
+  padding: 24px;
+}
+.pipeline-workspace button {
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.pipeline-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 14px;
+  min-width: 0;
+  margin: 16px 0;
+}
+.pipeline-controls .control-label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  color: #b5ccdf;
+  font-size: 13px;
+}
+.pipeline-controls input,
+.pipeline-controls select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid #47647f;
+  border-radius: 8px;
+  padding: 10px;
+  color: #e7f1fa;
+  background: #0e1b2c;
+  font: inherit;
+}
+.pipeline-node-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 20px;
+}
+.pipeline-node-list > li {
+  min-width: 0;
+  border-left: 3px solid #75dfd0;
+  background: #102237;
+  padding: 18px;
+  border-radius: 0 10px 10px 0;
+  scroll-margin-top: 90px;
+}
+.pipeline-node-list h3 {
+  margin: 0;
+}
+.pipeline-node-list h3 small {
+  display: block;
+  margin-top: 8px;
+  color: #a7bdd5;
+  font-size: 12px;
+}
+.pipeline-graph-wrap {
+  max-width: 100%;
+  overflow: auto;
+  margin-top: 20px;
+  border: 1px solid #2c4a63;
+  border-radius: 10px;
+}
+.pipeline-graph-wrap:focus-visible {
+  outline: 3px solid #75dfd0;
+  outline-offset: 2px;
+}
+.pipeline-graph {
+  display: block;
+  min-width: 660px;
+  width: 100%;
+}
+.pipeline-edges path {
+  fill: none;
+  stroke: #78bebc;
+  stroke-width: 2;
+}
+#pipeline-arrow path {
+  fill: #78bebc;
+}
+.pipeline-boxes rect {
+  fill: #183448;
+  stroke: #73c9c6;
+}
+.pipeline-boxes text {
+  fill: #dcecf7;
+  font-size: 13px;
+  text-anchor: middle;
+}
+.pipeline-file {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  max-width: 100%;
+  white-space: normal;
+}
+.pipeline-file input {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+}
+@media (max-width: 600px) {
+  .pipeline-workspace > .panel {
+    padding: 18px 12px;
+  }
+  .pipeline-node-list > li {
+    padding: 14px 10px;
+  }
+}

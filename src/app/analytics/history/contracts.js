@@ -7,8 +7,9 @@ import { validateDefinition } from '../datasets/definition.js';
 import { validateSnapshot } from './snapshot.js';
 import { datasetFingerprint } from '../core/fingerprint.js';
 import { validateComparisonConfig } from '../comparison/config.js';
+import { validatePipelineDefinition } from '../pipeline/config.js';
 export const HISTORY_VERSION = 1,
-  APP_ANALYTICS_VERSION = '0.31.0',
+  APP_ANALYTICS_VERSION = '0.32.0',
   PACKAGE_LIMIT = 32 * 1024 * 1024;
 export { preferenceDefaults, historyDefaults } from './state.js';
 export function storageError(code, message) {
@@ -127,6 +128,7 @@ export function validateConfiguration(input) {
     options,
     definition: input.definition ? validateDefinition(input.definition, options.method) : null,
     ...(input.comparison ? { comparison: validateComparisonConfig(input.comparison) } : {}),
+    ...(input.pipeline ? { pipeline: validatePipelineDefinition(input.pipeline) } : {}),
   };
 }
 export async function configurationRecord(input) {
@@ -167,11 +169,16 @@ export async function validateAnalysisPackage(value) {
   const configuration = validateConfiguration(value.configuration),
     envelope = validateEnvelope(value.envelope);
   if (
-    envelope.methodId === 'comparison.classifiers'
-      ? !configuration.comparison ||
-        JSON.stringify(configuration.comparison) !==
-          JSON.stringify(envelope.effectiveParams.comparison)
-      : configuration.options.method !== envelope.legacyMethodId || configuration.comparison
+    envelope.methodId === 'pipeline.dag'
+      ? !configuration.pipeline ||
+        JSON.stringify(configuration.pipeline) !== JSON.stringify(envelope.effectiveParams.pipeline)
+      : envelope.methodId === 'comparison.classifiers'
+        ? !configuration.comparison ||
+          JSON.stringify(configuration.comparison) !==
+            JSON.stringify(envelope.effectiveParams.comparison)
+        : configuration.options.method !== envelope.legacyMethodId ||
+          configuration.comparison ||
+          configuration.pipeline
   )
     throw storageError('INVALID_PACKAGE', '条件と結果の分析方法が一致しません');
   if (envelope.artifacts.some((a) => a.type === 'dataset-snapshot'))
