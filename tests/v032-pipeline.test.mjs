@@ -1,3 +1,4 @@
+import { pipelineWorkspace } from '../src/ui/analytics/workspace/pipeline.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { studioRows } from './fixtures/studio-source.mjs';
@@ -338,4 +339,51 @@ test('session attempt budgets include interrupted units, and account changes dis
   }
   controller.run();
   assert.match(state.analyticsStudio.pipeline.error, /計算枠/);
+});
+
+test('EM candidate checkpoints resume unfinished k values while preserving the same observation IDs and completed models', async () => {
+  const d = make([
+      ['pc', 'pca', 'source'],
+      ['em2', 'em', 'pc', { k: 2 }],
+      ['em3', 'em', 'pc', { k: 3 }],
+    ]),
+    cfg = config(d);
+  let checkpoint = null;
+  for (let i = 0; i < 3; i++) {
+    const unit = await runPipelineUnit(
+      { rows: studioRows(), configuration: cfg, checkpoint },
+      { runId: 'em-candidates', ownerGeneration: 1 },
+    );
+    checkpoint = unit.checkpoint;
+  }
+  const before = structuredClone(checkpoint.completed.find((a) => a.nodeId === 'em2'));
+  const html = pipelineWorkspace(
+    {
+      analysis: options(),
+      analyticsStudio: {
+        enabled: true,
+        dataset: null,
+        pipeline: {
+          ...pipelineDefaults(),
+          definition: d,
+          checkpoint,
+          state: 'paused',
+          selected: 'em2',
+        },
+      },
+    },
+    () => '',
+  );
+  assert.ok(html.includes('BIC'));
+  assert.ok(html.includes('未計算'));
+
+  const final = await finish(cfg, studioRows(), JSON.parse(JSON.stringify(checkpoint)));
+  assert.deepEqual(
+    final.checkpoint.completed.find((a) => a.nodeId === 'em2'),
+    before,
+  );
+  const candidates = final.checkpoint.completed.filter((a) => a.kind === 'em');
+  assert.deepEqual(candidates[0].data.ids, candidates[1].data.ids);
+  assert.equal(candidates[0].parentFingerprint, candidates[1].parentFingerprint);
+  assert.ok(candidates.every((a) => Number.isFinite(a.data.model.bic)));
 });

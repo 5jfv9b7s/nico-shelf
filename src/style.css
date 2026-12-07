@@ -5138,3 +5138,8 @@ button.scatter-legend-entry:focus-visible {
     padding: 14px 10px;
   }
 }
+
+.pipeline-node-list h3 small,
+.pipeline-output p {
+  overflow-wrap: anywhere;
+}

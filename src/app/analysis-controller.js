@@ -39,7 +39,9 @@ export function createAnalysisController({
     const studio = state.analyticsStudio;
     const mode = ['pipeline', 'comparison'].includes(studio?.page)
       ? studio.page
-      : studio?.envelope?.legacyMethodId;
+      : studio?.page === 'history' && ['pipeline', 'comparison'].includes(studio?.lastWorkspace)
+        ? studio.lastWorkspace
+        : studio?.envelope?.legacyMethodId;
     return {
       options: normalizeLegacyOptions({
         ...state.analysis,

@@ -97,6 +97,21 @@ export async function checkPipeline({ page, name, output, report, layout }) {
   await idle();
   assert.equal((await state()).checkpoint, null);
   assert.match((await state()).notice, /定義/);
+  await page.locator('[data-studio-action="history"]').first().click();
+  await page.waitForFunction(
+    () =>
+      !window.nicoBrowserCheck.state.analyticsStudio.history.loading &&
+      !window.nicoBrowserCheck.state.analyticsStudio.history.busy,
+  );
+  await page.locator('[data-history-action="save-conditions"]').click();
+  await page.waitForFunction(
+    () =>
+      window.nicoBrowserCheck.state.analyticsStudio.history.definitions.some(
+        (d) => d.config.pipeline,
+      ) && !window.nicoBrowserCheck.state.analyticsStudio.history.busy,
+  );
+  await page.locator('[data-history-action="definition-use"]').first().click();
+  await page.waitForSelector('.pipeline-workspace');
   await page.locator('[data-pipeline-action="template"][data-template="validation"]').click();
   const evaluated = await run('new');
   assert.ok(['succeeded', 'partial'].includes(evaluated.state));

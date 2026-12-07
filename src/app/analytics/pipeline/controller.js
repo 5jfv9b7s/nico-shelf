@@ -239,6 +239,10 @@ export function createPipelineController({
     };
     if (name === 'pca') add('kmeans', add('pca'));
     if (name === 'em') add('rules', add('em'));
+    if (name === 'em-compare') {
+      const parent = add('pca');
+      for (const k of [2, 3, 4]) add('em', parent, { k });
+    }
     if (name === 'regression')
       add('select', add('regression'), { strategy: 'rank', metric: 'signed' });
     if (name === 'validation') {

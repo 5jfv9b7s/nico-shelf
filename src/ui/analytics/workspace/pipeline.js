@@ -301,6 +301,53 @@ function output(state) {
     '</pre><p>画面表示は先頭3万文字まで。全体はチェックポイントに含まれます。</p></details></section>';
   return html;
 }
+function emComparisons(definition, completed) {
+  const groups = new Map();
+  for (const node of definition.nodes.filter((n) => n.kind === 'em')) {
+    const key = node.parent + ':' + node.params.scale;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(node);
+  }
+  let html = '';
+  for (const nodes of groups.values())
+    if (nodes.length > 1) {
+      const artifacts = nodes.map((n) => completed.find((a) => a.nodeId === n.id));
+      const done = artifacts.filter((a) => a?.data.model);
+      const sameIds = done.every(
+        (a) =>
+          JSON.stringify(a.data.ids) === JSON.stringify(done[0]?.data.ids) &&
+          a.parentFingerprint === done[0]?.parentFingerprint,
+      );
+      html +=
+        '<section class="panel"><h2>同じ入力のEM候補</h2><p>入力 ' +
+        esc(nodes[0].parent) +
+        ' / 尺度 ' +
+        esc(nodes[0].params.scale) +
+        '。k候補を独立したステップとして再開できます。未計算・未収束の候補を含む最適値とは主張しません。</p>';
+      if (!sameIds)
+        html +=
+          '<p class="analysis-warning">観測IDが一致しないためBIC/AICを直接比較できません。</p>';
+      html +=
+        table(
+          ['ステップ', 'k', '状態', '曲数', 'BIC', 'AIC', '対数尤度'],
+          nodes.map((n, i) => {
+            const a = artifacts[i],
+              m = sameIds ? a?.data.model : null;
+            return [
+              esc(n.id),
+              esc(n.params.k),
+              esc(a ? statusLabel(a.status) : '未計算'),
+              esc(a?.data.ids.length ?? '—'),
+              ...['bic', 'aic', 'logLikelihood'].map((k) =>
+                Number.isFinite(m?.[k]) ? esc(Number(m[k].toPrecision(7))) : '—',
+              ),
+            ];
+          }),
+          '同じ親・尺度・観測IDのEM候補だけの比較',
+        ) + '</section>';
+    }
+  return html;
+}
 export function pipelineWorkspace(state, hero) {
   const p = state.analyticsStudio.pipeline,
     raw = p.definition,
@@ -321,6 +368,7 @@ export function pipelineWorkspace(state, hero) {
     [
       ['pca', '主成分 → k-means'],
       ['em', 'EM → 相関ルール'],
+      ['em-compare', '同じ入力のEMをk=2・3・4で比較'],
       ['regression', '回帰 → 残差の曲を探す'],
       ['validation', '学習側PCA → 分類の検証'],
     ]
@@ -455,7 +503,7 @@ export function pipelineWorkspace(state, hero) {
         .join('') +
       '</div></details></li>';
   }
-  html += '</ol></section>' + output(state);
+  html += '</ol></section>' + emComparisons(definition, completed) + output(state);
   html +=
     '<section class="panel"><h2>完了済みチェックポイントから再開</h2><p>チェックポイントは同じアプリ版・アルゴリズム版・入力・定義・成果物ハッシュを検査します。定義だけのJSONは現在のライブラリで新しく計算するための設定として読み込みます。元ファイルの所有者IDを保存先として使いません。読込だけでは端末へ保存しません。</p><label class="btn subtle pipeline-file">チェックポイント・定義JSONを選ぶ<input type="file" accept=".json,application/json" data-pipeline-import' +
     (p.busy ? ' disabled' : '') +
