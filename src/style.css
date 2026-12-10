@@ -5210,3 +5210,18 @@ button.scatter-legend-entry:focus-visible {
   fill: #e7f1fa;
   font: 14px sans-serif;
 }
+
+.explore-figure {
+  overflow-x: auto;
+  max-width: 100%;
+  margin: 20px 0;
+  border-radius: 10px;
+}
+.explore-figure:focus-visible {
+  outline: 2px solid #7ce0d2;
+  outline-offset: 3px;
+}
+.explore-figure .explore-chart {
+  min-width: 520px;
+  margin: 0 auto;
+}

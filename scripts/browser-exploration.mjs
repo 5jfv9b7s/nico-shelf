@@ -101,7 +101,7 @@ export async function checkExploration({ page, name, output, report, layout }) {
     fullPage: true,
   });
   const checkpoint = page.waitForEvent('download');
-  await page.locator('[data-pipeline-action="checkpoint"]').click();
+  await page.locator('[data-pipeline-action="checkpoint"]').first().click();
   const cpPath = resolve(output, name + '-exploration-checkpoint.json');
   await (await checkpoint).saveAs(cpPath);
   const fingerprints = p.checkpoint.completed.map((a) => a.fingerprint);

@@ -55,16 +55,17 @@ function correspondenceChart(d) {
   ];
   const mx = Math.max(0.01, ...points.map((p) => Math.abs(p.v[0]))),
     my = Math.max(0.01, ...points.map((p) => Math.abs(p.v[1] || 0)));
+  const scale = Math.min(235 / mx, 145 / my);
   return (
-    '<svg class="explore-chart" viewBox="0 0 600 390" role="img" aria-label="対応分析。第1軸の寄与率' +
+    '<div class="explore-figure" tabindex="0" role="region" aria-label="分析図。横にスクロールできます"><svg class="explore-chart" viewBox="0 0 600 390" role="img" aria-label="対応分析。第1軸の寄与率' +
     percent(m.explained[0]) +
     '、' +
     (m.dimensions > 1 ? '第2軸' + percent(m.explained[1]) : '第2軸なし') +
     '。丸は行、四角は列。座標と曲の選択は下の表から操作できます"><line x1="45" y1="185" x2="550" y2="185"/><line x1="300" y1="30" x2="300" y2="340"/>' +
     points
       .map((p) => {
-        const x = 300 + (235 * p.v[0]) / mx,
-          y = 185 - (145 * (p.v[1] || 0)) / my;
+        const x = 300 + scale * p.v[0],
+          y = 185 - scale * (p.v[1] || 0);
         return (
           (p.row
             ? '<circle cx="' + x + '" cy="' + y + '" r="5" class="explore-row"/>'
@@ -87,7 +88,7 @@ function correspondenceChart(d) {
     percent(m.explained[0]) +
     ' / 第2軸 ' +
     (m.dimensions > 1 ? percent(m.explained[1]) : 'なし') +
-    '</text></svg><p>丸＝行（R）、四角＝列（C）。重なった点は座標表で確認できます。両側の主座標です。行点と列点の距離を近さとして読みません。</p>'
+    '</text></svg></div><p>丸＝行（R）、四角＝列（C）。重なった点は座標表で確認できます。先頭2軸への投影で、両側の主座標を同じ単位の尺度で描いています。行点と列点の距離を近さとして読みません。</p>'
   );
 }
 function networkChart(d) {
@@ -98,7 +99,7 @@ function networkChart(d) {
     y: 275 + 225 * Math.sin((2 * Math.PI * i) / d.nodes.length - Math.PI / 2),
   }));
   return (
-    '<svg class="explore-chart" viewBox="0 0 600 560" role="img" aria-label="共起ネットワーク。' +
+    '<div class="explore-figure" tabindex="0" role="region" aria-label="分析図。横にスクロールできます"><svg class="explore-chart" viewBox="0 0 600 560" role="img" aria-label="共起ネットワーク。' +
     d.nodes.length +
     'ノード、' +
     d.edges.length +
@@ -133,7 +134,7 @@ function networkChart(d) {
           '</text>',
       )
       .join('') +
-    '</svg><p>番号は下のノード表に対応します。円形配置の距離や線の交差に意味はありません。辺は無向で、色だけに意味を持たせていません。</p>'
+    '</svg></div><p>番号は下のノード表に対応します。円形配置の距離や線の交差に意味はありません。辺は無向で、色だけに意味を持たせていません。</p>'
   );
 }
 function outlierChart(d) {
@@ -141,7 +142,7 @@ function outlierChart(d) {
   for (const r of d.records) bins[Math.min(19, Math.floor(r.score * 20))]++;
   const max = Math.max(1, ...bins);
   return (
-    '<svg class="explore-chart" viewBox="0 0 600 240" role="img" aria-label="全' +
+    '<div class="explore-figure" tabindex="0" role="region" aria-label="分析図。横にスクロールできます"><svg class="explore-chart" viewBox="0 0 600 240" role="img" aria-label="全' +
     d.records.length +
     '曲の外れ度分布。0から1の20区間。しきい値' +
     d.threshold +
@@ -164,7 +165,7 @@ function outlierChart(d) {
     (40 + d.threshold * 520) +
     '" x2="' +
     (40 + d.threshold * 520) +
-    '" y1="15" y2="205" class="explore-threshold"/><text x="40" y="228">0</text><text x="275" y="228">外れ度</text><text x="550" y="228">1</text></svg>'
+    '" y1="15" y2="205" class="explore-threshold"/><text x="40" y="228">0</text><text x="275" y="228">外れ度</text><text x="550" y="228">1</text></svg></div>'
   );
 }
 export function explorationOutput(a, titles, disabled = false) {

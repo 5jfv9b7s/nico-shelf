@@ -398,3 +398,10 @@ test('new imported chart fields reject missing arrays and HTML-valued counts bef
     }
   }
 });
+test('pipeline rejects 10,000-row exploration instead of silently sampling beyond its 3,000-row limit', async () => {
+  const source = Array.from({ length: 10000 }, (_, i) => ({
+    ...rows[i % rows.length],
+    id: 'sm' + (i + 1),
+  }));
+  await assert.rejects(() => finish([['n', 'neighbors']], source), /3000/);
+});
