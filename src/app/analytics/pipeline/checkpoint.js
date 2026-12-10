@@ -1,3 +1,4 @@
+import { validateExplorationData } from '../exploration/contracts.js';
 import { validateJson, validateConfiguration } from '../history/contracts.js';
 import { captureSnapshot, validateSnapshot } from '../history/snapshot.js';
 import { datasetFingerprint, prepareDataset } from '../core/fingerprint.js';
@@ -10,6 +11,11 @@ import {
 import { ALL_METRICS } from '../datasets/derived.js';
 export const unitBudget = (kind) =>
   ({
+    ca: 10000000,
+    network: 10000000,
+    neighbors: 10000000,
+    outliers: 30000000,
+    extract: 1000000,
     source: 1000000,
     pca: 10000000,
     kmeans: 30000000,
@@ -157,6 +163,7 @@ export async function validateCheckpoint(value, expectedConfig = null) {
         ))
     )
       throw Error('数値成果物の行とIDが一致しません');
+    if (['succeeded', 'partial'].includes(a.status)) validateExplorationData(a.kind, a.data);
     seen.set(a.nodeId, a);
   }
   return {

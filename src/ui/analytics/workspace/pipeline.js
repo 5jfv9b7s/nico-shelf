@@ -1,3 +1,5 @@
+import { CATEGORY_FIELDS, EXPLORATION_METHODS } from '../../../app/analytics/exploration/config.js';
+import { explorationOutput, explorationSelection } from './exploration.js';
 import { esc } from '../../../lib.js';
 import {
   PIPELINE_KINDS,
@@ -56,7 +58,9 @@ function field(node, key, label, choices = null) {
         ' type="number" value="' +
         (Number.isFinite(value) ? value : '') +
         '" step="' +
-        (['support', 'confidence'].includes(key) ? '0.01' : '1') +
+        (['support', 'confidence', 'numericWeight', 'minScore', 'threshold'].includes(key)
+          ? '0.01'
+          : '1') +
         '">') +
     '</label>'
   );
@@ -152,6 +156,66 @@ function graph(definition, completed) {
 function params(node, definition) {
   let html = '';
   const p = definition.nodes.find((n) => n.id === node.parent);
+  const categories = Object.entries(CATEGORY_FIELDS);
+  if (['ca', 'network'].includes(node.kind))
+    html +=
+      field(node, 'rowField', '行・第1属性', categories) +
+      field(node, 'columnField', '列・第2属性', categories) +
+      field(node, 'minCount', '最低出現・共起曲数（1〜3000）') +
+      field(
+        node,
+        'maxItems',
+        node.kind === 'ca' ? '各属性の上限カテゴリ数（2〜30）' : 'ノード数の上限（2〜40）',
+      );
+  if (node.kind === 'network')
+    html +=
+      field(node, 'metric', '辺の表示・並べ替え指標', [
+        ['jaccard', 'Jaccard'],
+        ['cosine', 'cosine'],
+        ['lift', 'lift'],
+        ['count', '共起曲数'],
+      ]) + field(node, 'minScore', '選んだ指標の下限');
+  if (node.kind === 'neighbors')
+    html +=
+      '<label class="control-label">基準動画ID（空欄はID順の先頭曲）<input type="text" data-pipeline-node="' +
+      esc(node.id) +
+      '" data-pipeline-param="queryId" value="' +
+      esc(node.params.queryId) +
+      '" placeholder="sm12345678"></label>' +
+      field(node, 'k', '表示する近傍曲数（1〜100）') +
+      field(node, 'categoryField', '比較するカテゴリ', categories) +
+      field(node, 'metric', 'カテゴリ距離', [
+        ['jaccard', 'Jaccard'],
+        ['cosine', 'cosine'],
+      ]) +
+      field(node, 'numericWeight', '数値の重み（0はカテゴリのみ、1は数値のみ）');
+  if (node.kind === 'outliers')
+    html +=
+      field(node, 'trees', '木の数（16〜200）') +
+      field(node, 'sampleSize', '1本の標本数（8〜256、曲数以下へ調整）') +
+      field(node, 'threshold', '外れ度のしきい値（0超〜1）');
+  if (node.kind === 'extract') {
+    const modes =
+      p?.kind === 'ca'
+        ? [
+            ['row', '行カテゴリ'],
+            ['column', '列カテゴリ'],
+            ['cell', 'クロス表のセル'],
+          ]
+        : p?.kind === 'network'
+          ? [
+              ['node', 'ノード'],
+              ['edge', '辺'],
+            ]
+          : [
+              ['rank', '上位から曲数で選ぶ'],
+              ...(p?.kind === 'outliers' ? [['flagged', 'しきい値以上から選ぶ']] : []),
+            ];
+    html +=
+      field(node, 'mode', '抽出する条件', modes) +
+      field(node, 'index', 'カテゴリ・辺・セルの番号（0始まり、セルは行順）') +
+      field(node, 'limit', '順位・しきい値で抽出する曲数（1〜500）');
+  }
   if (node.kind === 'pca') html += field(node, 'components', '主成分数（1〜8）');
   if (['kmeans', 'em'].includes(node.kind))
     html +=
@@ -247,7 +311,9 @@ function output(state) {
     action('csv', 'このステップのCSVを保存') +
     action('checkpoint', '完了済みチェックポイントを書き出す') +
     '</div>';
-  if (data.values)
+  if (EXPLORATION_METHODS.some((m) => m.id === a.kind))
+    html += explorationOutput(a, titles, p.stale || p.busy);
+  else if (data.values)
     html += table(
       ['動画', ...data.keys],
       data.ids
@@ -299,7 +365,7 @@ function output(state) {
     '<details class="analysis-help"><summary>変換器・設定・値を詳しく確認する</summary><pre class="history-json">' +
     esc(JSON.stringify(a, null, 2).slice(0, 30000)) +
     '</pre><p>画面表示は先頭3万文字まで。全体はチェックポイントに含まれます。</p></details></section>';
-  return html;
+  return html + explorationSelection(p, titles);
 }
 function emComparisons(definition, completed) {
   const groups = new Map();
@@ -366,6 +432,7 @@ export function pipelineWorkspace(state, hero) {
   html +=
     '<section class="panel"><h2>組み合わせから始める</h2><p>任意のコードは実行しません。各ステップはこのブラウザで計算します。保存は選択制です。</p><div class="analysis-actions">' +
     [
+      ...EXPLORATION_METHODS.map((m) => [m.id, m.label]),
       ['pca', '主成分 → k-means'],
       ['em', 'EM → 相関ルール'],
       ['em-compare', '同じ入力のEMをk=2・3・4で比較'],

@@ -1,6 +1,7 @@
+import { validateExplorationParams } from '../exploration/config.js';
 export const PIPELINE_ID = 'pipeline.dag';
-export const PIPELINE_VERSION = '1';
-export const PIPELINE_APP_VERSION = '0.32.0';
+export const PIPELINE_VERSION = '2';
+export const PIPELINE_APP_VERSION = '0.33.0';
 export const PIPELINE_LIMITS = Object.freeze({
   nodes: 12,
   rows: 3000,
@@ -9,6 +10,15 @@ export const PIPELINE_LIMITS = Object.freeze({
   unitMs: 60000,
 });
 export const PIPELINE_KINDS = Object.freeze({
+  ca: { label: '対応分析', type: 'correspondence', accept: ['dataset'] },
+  network: { label: '共起ネットワーク', type: 'network', accept: ['dataset'] },
+  neighbors: { label: '近傍検索（kNN）', type: 'neighbors', accept: ['dataset'] },
+  outliers: { label: '外れ値探索', type: 'outliers', accept: ['dataset', 'numeric'] },
+  extract: {
+    label: '探索結果から曲を選ぶ',
+    type: 'dataset',
+    accept: ['correspondence', 'network', 'neighbors', 'outliers'],
+  },
   source: { label: '入力データ', type: 'dataset', accept: [] },
   pca: { label: '主成分得点', type: 'numeric', accept: ['dataset', 'numeric'] },
   kmeans: { label: 'k-means', type: 'clusters', accept: ['dataset', 'numeric'] },
@@ -24,6 +34,24 @@ export const PIPELINE_KINDS = Object.freeze({
 });
 export const nodeParameters = (kind) =>
   ({
+    ca: { rowField: 'voice', columnField: 'playlist', minCount: 2, maxItems: 20 },
+    network: {
+      rowField: 'voice',
+      columnField: 'tag',
+      minCount: 3,
+      maxItems: 30,
+      metric: 'jaccard',
+      minScore: 0.1,
+    },
+    neighbors: {
+      queryId: '',
+      categoryField: 'voice',
+      numericWeight: 0.5,
+      metric: 'jaccard',
+      k: 20,
+    },
+    outliers: { trees: 64, sampleSize: 128, threshold: 0.6 },
+    extract: { mode: 'rank', index: 0, limit: 20 },
     pca: { components: 2 },
     kmeans: { k: 4, scale: 'standard' },
     em: { k: 4, scale: 'standard', iterations: 200, starts: 2 },
@@ -105,6 +133,7 @@ export function validatePipelineDefinition(value) {
       if (!Number.isInteger(params[k]) || params[k] < min || params[k] > max)
         throw Error('ステップの数値が指定範囲外です');
     };
+    validateExplorationParams(n.kind, params);
     if (n.kind === 'pca') integer('components', 1, 8);
     if (['kmeans', 'em'].includes(n.kind)) {
       integer('k', 2, 8);

@@ -388,27 +388,40 @@ export function createAnalysisController({
           'history',
           'comparison',
           'pipeline',
+          'exploration',
         ].includes(action)
       )
         return;
-      if (['dataset', 'home', 'analysis', 'history', 'comparison', 'pipeline'].includes(action))
+      if (
+        [
+          'dataset',
+          'home',
+          'analysis',
+          'history',
+          'comparison',
+          'pipeline',
+          'exploration',
+        ].includes(action)
+      )
         cancel();
       else clear();
       state.analyticsStudio ||= studioDefaults();
       state.analyticsStudio.enabled = action !== 'disable';
       if (action === 'history') state.analyticsStudio.lastWorkspace = state.analyticsStudio.page;
       state.analyticsStudio.page =
-        preset || action === 'analysis'
-          ? 'analysis'
-          : action === 'dataset'
-            ? 'dataset'
-            : action === 'history'
-              ? 'history'
-              : action === 'comparison'
-                ? 'comparison'
-                : action === 'pipeline'
-                  ? 'pipeline'
-                  : 'home';
+        action === 'exploration'
+          ? 'exploration'
+          : preset || action === 'analysis'
+            ? 'analysis'
+            : action === 'dataset'
+              ? 'dataset'
+              : action === 'history'
+                ? 'history'
+                : action === 'comparison'
+                  ? 'comparison'
+                  : action === 'pipeline'
+                    ? 'pipeline'
+                    : 'home';
       if (action === 'dataset') state.analyticsStudio.dataset ||= datasetDefaults();
       if (action === 'disable') {
         state.analyticsStudio.dataset = null;

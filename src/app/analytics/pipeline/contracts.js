@@ -1,3 +1,4 @@
+import { validateExplorationData } from '../exploration/contracts.js';
 import { validatePipelineDefinition, PIPELINE_KINDS } from './config.js';
 export function validatePipelineResult(result) {
   const definition = validatePipelineDefinition(result.options?.pipeline);
@@ -31,5 +32,7 @@ export function validatePipelineResult(result) {
   const ids = new Set(source.data.ids);
   if (result.steps.some((a) => a.data.ids.some((id) => !ids.has(id))))
     throw Error('成果物の動画IDが入力範囲外です');
+  for (const a of result.steps)
+    if (['succeeded', 'partial'].includes(a.status)) validateExplorationData(a.kind, a.data);
   return result;
 }
