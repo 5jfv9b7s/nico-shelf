@@ -389,6 +389,25 @@ export function createPipelineController({
     render();
   }
   function change(input) {
+    // Replacing the focused input may fire its native change event again.
+    // Ignore identical values before invalidating or rendering to avoid DOM reentry.
+    if (input.dataset.pipelineGlobal) {
+      const key = input.dataset.pipelineGlobal;
+      const value = key === 'seed' ? Number(input.value) : input.value;
+      if (Object.is(p().definition[key], value)) return;
+    }
+    if (input.dataset.pipelineNode) {
+      const node = p().definition.nodes.find((n) => n.id === input.dataset.pipelineNode);
+      if (!node) return;
+      const key = input.dataset.pipelineParam;
+      const value =
+        key !== 'parent' && typeof nodeParameters(node.kind)[key] === 'number'
+          ? input.value.trim() === ''
+            ? NaN
+            : Number(input.value)
+          : input.value;
+      if (Object.is(key === 'parent' ? node.parent : node.params[key], value)) return;
+    }
     invalidate();
     p().error = '';
     state.analyticsStudio.envelope = null;

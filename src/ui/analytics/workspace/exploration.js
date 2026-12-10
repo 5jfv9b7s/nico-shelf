@@ -308,7 +308,7 @@ export function explorationOutput(a, titles, disabled = false) {
       '近傍曲と比較の根拠',
     );
     html += table(
-      ['数値項目', '観測曲数', '平均（対数化後）', '標準偏差'],
+      ['数値項目', '観測曲数', '平均（選択した変換後）', '標準偏差'],
       d.scaling.map((s) => [esc(s.key), s.count, number(s.mean), number(s.scale)]),
       '全対象で計算した数値尺度。欠損補完なし',
     );

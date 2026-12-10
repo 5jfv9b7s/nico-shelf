@@ -354,8 +354,15 @@ test('exploration has hard work limits and cannot feed global exploratory result
   assert.throws(() => validatePipelineDefinition(d), /流用|直接/);
 });
 test('exploration UI exposes charts, keyboard table drill-down, limits and escaped user content', async () => {
-  const result = await finish([['n', 'network']]);
-  result.checkpoint.snapshot.rows[0].title = '<img src=x onerror=evil>';
+  const malicious = rows.map((r) => ({
+    ...r,
+    title: '<img src=x onerror=evil>',
+    tags: [...(r.tags || []), '<img src=x onerror=evil>'],
+  }));
+  const result = await finish(
+    [['n', 'network', 'source', { rowField: 'tag', columnField: 'tag', minCount: 1, minScore: 0 }]],
+    malicious,
+  );
   const state = {
     analysis: analysisDefaults(),
     analyticsStudio: { ...studioDefaults(), enabled: true, page: 'pipeline' },
@@ -366,6 +373,7 @@ test('exploration UI exposes charts, keyboard table drill-down, limits and escap
     checkpoint: result.checkpoint,
     selected: 'n',
     state: 'succeeded',
+    inspection: { nodeId: 'n', mode: 'node', index: 0, ids: ['sm1'] },
   };
   const html = pipelineWorkspace(state, () => ''),
     home = explorationHome(state, () => '');
@@ -373,6 +381,8 @@ test('exploration UI exposes charts, keyboard table drill-down, limits and escap
   assert.match(html, /data-explore-mode="edge"/);
   assert.match(html, /横にスクロール/);
   assert.ok(!html.includes('<img src=x'));
+  assert.ok(html.includes('&lt;img src=x onerror=evil&gt;'));
+  assert.ok(html.includes('exploration-selection'));
   for (const kind of ['ca', 'network', 'neighbors', 'outliers'])
     assert.ok(home.includes('data-template="' + kind + '"'));
 });
@@ -404,4 +414,45 @@ test('pipeline rejects 10,000-row exploration instead of silently sampling beyon
     id: 'sm' + (i + 1),
   }));
   await assert.rejects(() => finish([['n', 'neighbors']], source), /3000/);
+});
+test('focused pipeline fields do not reenter DOM rendering on a repeated native change event', async () => {
+  const { createPipelineController } = await import('../src/app/analytics/pipeline/controller.js');
+  const state = {
+    user: { id: 'a' },
+    library: {},
+    analysis: analysisDefaults(),
+    analyticsStudio: studioDefaults(),
+  };
+  state.analyticsStudio.pipeline.definition.nodes.push({
+    id: 'n',
+    kind: 'neighbors',
+    parent: 'source',
+    params: param('neighbors'),
+  });
+  let renders = 0,
+    controller;
+  const input = { dataset: { pipelineNode: 'n', pipelineParam: 'queryId' }, value: 'sm2' };
+  controller = createPipelineController({
+    state,
+    render() {
+      renders++;
+      controller.change(input);
+    },
+    createWorker() {
+      throw Error('not used');
+    },
+    getInput() {
+      return {};
+    },
+    onCompleted() {},
+  });
+  controller.change(input);
+  assert.equal(renders, 1);
+  assert.equal(state.analyticsStudio.pipeline.definition.nodes[1].params.queryId, 'sm2');
+  controller.change(input);
+  assert.equal(renders, 1);
+  input.dataset = { pipelineNode: 'n', pipelineParam: 'numericWeight' };
+  input.value = '0.75';
+  controller.change(input);
+  assert.equal(renders, 2);
 });
