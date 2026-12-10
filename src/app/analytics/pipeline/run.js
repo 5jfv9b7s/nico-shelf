@@ -1,3 +1,8 @@
+import { correspondenceAnalysis } from '../exploration/correspondence.js';
+import { cooccurrenceNetwork } from '../exploration/network.js';
+import { nearestNeighbors } from '../exploration/neighbors.js';
+import { outlierAnalysis } from '../exploration/isolation-forest.js';
+import { explorationIds, validateExplorationData } from '../exploration/contracts.js';
 import {
   createCheckpoint,
   validateCheckpoint,
@@ -51,6 +56,24 @@ async function calculate(cp, node, parent, budget) {
     };
   const rows = joinPipelineRows(scope.rows, parent.data.ids),
     p = node.params;
+  if (node.kind === 'ca') return correspondenceAnalysis(rows, p, budget);
+  if (node.kind === 'network') return cooccurrenceNetwork(rows, p, budget);
+  if (node.kind === 'neighbors') return nearestNeighbors(rows, p, options, budget);
+  if (node.kind === 'outliers') {
+    const data = numeric(parent, rows, options);
+    return {
+      ...outlierAnalysis(data, p, cp.configuration.pipeline.seed, budget),
+      dropped: parent.data.ids.length - data.ids.length,
+    };
+  }
+  if (node.kind === 'extract') {
+    const ids = explorationIds(parent.kind, parent.data, p.mode, p.index, p.limit);
+    joinPipelineRows(rows, ids);
+    return {
+      ids,
+      summary: '探索成果物の' + p.mode + '条件から抽出。次の分析には元の数値をIDで渡します',
+    };
+  }
   if (node.kind === 'pca') {
     const data = numeric(parent, rows, options),
       fit = fitPcaTransform(data.values, p.components);
@@ -256,6 +279,7 @@ export async function runPipelineUnit(payload, context) {
       data = { ids: [], summary: '上流が未完了のため未計算です' };
     } else {
       data = await calculate(cp, node, parent, budget);
+      validateExplorationData(node.kind, data);
       if (
         data.converged === false ||
         data.result?.partial === true ||

@@ -5143,3 +5143,85 @@ button.scatter-legend-entry:focus-visible {
 .pipeline-output p {
   overflow-wrap: anywhere;
 }
+
+.exploration-home .studio-goals {
+  margin: 20px 0;
+}
+.exploration-home button,
+.exploration-output button,
+.exploration-selection button {
+  min-height: 44px;
+}
+.exploration-output {
+  min-width: 0;
+}
+.exploration-output .analysis-table-scroll {
+  margin: 20px 0;
+}
+.exploration-output .analysis-table a,
+.exploration-selection a {
+  color: #7ce0d2;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+.exploration-output .explore-pick {
+  white-space: nowrap;
+  min-width: 64px;
+}
+.exploration-selection .analysis-selected-videos {
+  display: grid;
+  gap: 12px;
+}
+.exploration-selection .analysis-selected-videos a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+.explore-chart {
+  display: block;
+  width: 100%;
+  max-width: 680px;
+  height: auto;
+  margin: 20px auto;
+  background: #0e1b2c;
+  border: 1px solid #47647f;
+  border-radius: 10px;
+}
+.explore-chart line {
+  stroke: #6d8ca8;
+  stroke-width: 1;
+}
+.explore-chart .explore-edge {
+  opacity: 0.5;
+  stroke-width: 2;
+}
+.explore-chart .explore-threshold {
+  stroke: #f6cb81;
+  stroke-width: 3;
+  stroke-dasharray: 5 3;
+}
+.explore-chart .explore-row {
+  fill: #7ce0d2;
+}
+.explore-chart .explore-column {
+  fill: #f6cb81;
+}
+.explore-chart text {
+  fill: #e7f1fa;
+  font: 14px sans-serif;
+}
+
+.explore-figure {
+  overflow-x: auto;
+  max-width: 100%;
+  margin: 20px 0;
+  border-radius: 10px;
+}
+.explore-figure:focus-visible {
+  outline: 2px solid #7ce0d2;
+  outline-offset: 3px;
+}
+.explore-figure .explore-chart {
+  min-width: 520px;
+  margin: 0 auto;
+}

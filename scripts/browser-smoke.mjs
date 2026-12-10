@@ -1,3 +1,4 @@
+import { checkExploration } from './browser-exploration.mjs';
 import { checkPipeline } from './browser-pipeline.mjs';
 import { checkComparison } from './browser-comparison.mjs';
 import { checkHistory, checkHistoryTransactions } from './browser-history.mjs';
@@ -69,7 +70,7 @@ try {
           width = innerWidth;
         const bad = [
           ...document.querySelectorAll(
-            '.analysis-controls select, .analysis-controls .control-label > input, .analysis-help > summary, #analysis-run, .dataset-grid select, .dataset-grid input:not([type="checkbox"]), .dataset-workspace button, .history-workspace button, .history-preferences select, .comparison-workspace button, .comparison-grid input, .comparison-grid select, .pipeline-workspace button, .pipeline-controls input, .pipeline-controls select, .studio-goal, .studio-method-list .btn, .studio-toolbar .btn',
+            '.analysis-controls select, .analysis-controls .control-label > input, .analysis-help > summary, #analysis-run, .dataset-grid select, .dataset-grid input:not([type="checkbox"]), .dataset-workspace button, .history-workspace button, .history-preferences select, .comparison-workspace button, .comparison-grid input, .comparison-grid select, .pipeline-workspace button, .pipeline-controls input, .pipeline-controls select, .exploration-home button, .studio-goal, .studio-method-list .btn, .studio-toolbar .btn',
           ),
         ]
           .filter(
@@ -84,9 +85,10 @@ try {
               left: box.left,
               right: box.right,
               height: box.height,
+              localTable: !!node.closest('.exploration-output .analysis-table-scroll'),
             };
           })
-          .filter((b) => b.left < -1 || b.right > width + 1 || b.height < 43);
+          .filter((b) => (!b.localTable && (b.left < -1 || b.right > width + 1)) || b.height < 43);
         return { width, scrollWidth: root.scrollWidth, bad };
       });
       report.checks.push({ viewport: name, check: label, ...data });
@@ -368,6 +370,7 @@ try {
     if (name === 'desktop') await checkHistoryTransactions(page, report);
     await checkComparison({ page, name, output, report, layout });
     await checkPipeline({ page, name, output, report, layout });
+    await checkExploration({ page, name, output, report, layout });
     await page.locator('[data-studio-action="disable"]').click();
     assert.equal(
       await page.evaluate(() => window.nicoBrowserCheck.state.analyticsStudio.enabled),

@@ -1,3 +1,7 @@
+# v0.33.0 — 探索・発見
+
+対応分析・共起ネットワーク・近傍検索・Isolation Forestを追加しました。曲群の選択とパイプライン連携に対応。[仕様](docs/EXPLORATION.md)、[更新手順](UPDATE_v0.33.0.md)、[検証](docs/VALIDATION_v0.33.0.md)。
+
 # v0.32.0 — 分析パイプライン
 
 主成分・クラスタ・ルール・残差・OOFスコアを動画IDで連携し、直列/分岐と完了単位の停止・再開を使えます。[仕様](docs/PIPELINES.md)、[更新手順](UPDATE_v0.32.0.md)、[検証](docs/VALIDATION_v0.32.0.md)を参照してください。

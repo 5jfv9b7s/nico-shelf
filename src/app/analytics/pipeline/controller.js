@@ -1,3 +1,4 @@
+import { explorationIds, explorationCsvRecords } from '../exploration/contracts.js';
 import {
   pipelineDefinition,
   pipelineDefaults,
@@ -93,6 +94,11 @@ export function createPipelineController({
         node = definition.nodes.find((n) => !done.has(n.id));
       const reservation = node
         ? {
+            ca: 10000000,
+            network: 10000000,
+            neighbors: 10000000,
+            outliers: 30000000,
+            extract: 1000000,
             source: 1000000,
             pca: 10000000,
             kmeans: 30000000,
@@ -237,6 +243,7 @@ export function createPipelineController({
       definition.nodes.push({ id, kind, parent, params: { ...nodeParameters(kind), ...params } });
       return id;
     };
+    if (['ca', 'network', 'neighbors', 'outliers'].includes(name)) add(name);
     if (name === 'pca') add('kmeans', add('pca'));
     if (name === 'em') add('rules', add('em'));
     if (name === 'em-compare') {
@@ -253,6 +260,31 @@ export function createPipelineController({
   }
   function handle(button) {
     const action = button.dataset.pipelineAction;
+    if (action === 'drilldown' || action === 'extract') {
+      const a = p().checkpoint?.completed.find((a) => a.nodeId === p().selected);
+      if (!a || p().stale || p().busy || a.status === 'failed') return;
+      const mode = button.dataset.exploreMode,
+        index = Number(button.dataset.exploreIndex || 0);
+      try {
+        const ids = explorationIds(a.kind, a.data, mode, index, 3000);
+        if (action === 'drilldown') p().inspection = { nodeId: a.nodeId, mode, index, ids };
+        else {
+          if (p().definition.nodes.length >= 12) throw Error('ステップ数は最大12です');
+          const parent = a.nodeId;
+          invalidate();
+          p().definition.nodes.push({
+            id: 'step-' + crypto.randomUUID().slice(0, 8),
+            kind: 'extract',
+            parent,
+            params: { mode, index, limit: 20 },
+          });
+          p().inspection = null;
+        }
+      } catch (e) {
+        p().error = e.message;
+      }
+      return render();
+    }
     if (action === 'pause') {
       stop();
       state.analysis.busy = false;
@@ -276,6 +308,7 @@ export function createPipelineController({
       );
       const data = a.data,
         records =
+          explorationCsvRecords(a.kind, data) ||
           data.records ||
           data.ids.map((id, i) => ({
             id,
@@ -299,12 +332,21 @@ export function createPipelineController({
     }
     if (action === 'select') {
       p().selected = button.dataset.node;
+      p().inspection = null;
       return render();
     }
     invalidate();
     state.analyticsStudio.envelope = null;
     if (action === 'template') {
       p().definition = template(button.dataset.template);
+      p().checkpoint = null;
+      p().envelope = null;
+      p().stale = false;
+      p().state = 'idle';
+      p().error = '';
+      p().inspection = null;
+      state.analyticsStudio.page = 'pipeline';
+      state.analyticsStudio.enabled = true;
       p().inputOverride = null;
     }
     if (action === 'latest') {
@@ -323,7 +365,13 @@ export function createPipelineController({
       }
       if (!Object.hasOwn(PIPELINE_KINDS, kind) || kind === 'source') return;
       const id = 'step-' + crypto.randomUUID().slice(0, 8);
-      p().definition.nodes.push({ id, kind, parent, params: nodeParameters(kind) });
+      const params = nodeParameters(kind);
+      if (kind === 'extract')
+        params.mode =
+          { ca: 'row', network: 'edge', neighbors: 'rank', outliers: 'rank' }[
+            p().definition.nodes.find((n) => n.id === parent)?.kind
+          ] || 'rank';
+      p().definition.nodes.push({ id, kind, parent, params });
       p().selected = id;
     }
     if (action === 'delete') {
@@ -341,6 +389,25 @@ export function createPipelineController({
     render();
   }
   function change(input) {
+    // Replacing the focused input may fire its native change event again.
+    // Ignore identical values before invalidating or rendering to avoid DOM reentry.
+    if (input.dataset.pipelineGlobal) {
+      const key = input.dataset.pipelineGlobal;
+      const value = key === 'seed' ? Number(input.value) : input.value;
+      if (Object.is(p().definition[key], value)) return;
+    }
+    if (input.dataset.pipelineNode) {
+      const node = p().definition.nodes.find((n) => n.id === input.dataset.pipelineNode);
+      if (!node) return;
+      const key = input.dataset.pipelineParam;
+      const value =
+        key !== 'parent' && typeof nodeParameters(node.kind)[key] === 'number'
+          ? input.value.trim() === ''
+            ? NaN
+            : Number(input.value)
+          : input.value;
+      if (Object.is(key === 'parent' ? node.parent : node.params[key], value)) return;
+    }
     invalidate();
     p().error = '';
     state.analyticsStudio.envelope = null;
