@@ -5,9 +5,9 @@
 - 追加22件成功。scikit-learn 1.8.0のDBSCAN 5ケース、NumPy 2.3.5のMCA指標表3ケース/最小二乗、SciPy 1.17.0のJS距離と照合。独立生成スクリプトを同梱。
 - 全548件中547件成功、既存ポリシー文面assertion 1件失敗、skip 0件。氏名・住所を開示する約束を追加せず、assertionも削除・緩和していません。CI全体は赤です。
 - core/border/noise、半径境界、自分を含むminPts、MCAの多値重み、同名別ID/名前変更、日時不明、JST年境界、空期間、カテゴリ判定数不足、再開/履歴、改変JSON、漏洩接続、予算を確認。
-- import確認・ビルド成功。初期JS約533.94KB / gzip164.27KB、分析UI約151.85KBは遅延ロード、Worker約324.90KB。Viteの500KB警告は残っています。追加依存なし。
-- ブラウザは既存185項目に6手法の操作を追加し、Chrome + Noto CJK、1440/768/390/320pxで最終検証します。結果は完了後に追記します。
-- 公開ページ・Google確認・DB/Auth・Render・Worker/gateway/bridge・wranglerは変更しません。更新版/完全版ZIPのソース一致と重ね合わせを検証して配布します。
+- import確認・ビルド成功。初期JS約534.67KB / gzip164.53KB、分析UI約151.91KBは遅延ロード、Worker約325.63KB。Viteの500KB警告は残っています。追加依存なし。
+- [GitHub Actions](https://github.com/5jfv9b7s/nico-shelf/actions/runs/48911226104)でブラウザ221項目すべて成功、issues 0件。Chrome 158.0.8127.88 + Noto CJK、1440/768/390/320px。既存185項目と、各幅の音楽発見ホーム・6手法・日時不明画面・一連の操作を含む36項目を追加。分析用の外部通信を遮断した合成データの検証です。
+- 公開ページ・Google確認・DB/Auth・Render・Worker/gateway/bridge・wranglerの保護対象30ファイルは維持。更新版/完全版ZIPの最終ソース一致、CRC/SHA-256、v0.33.0への重ね合わせを検証して配布します。
 
 ## 合成データでの単回計測
 

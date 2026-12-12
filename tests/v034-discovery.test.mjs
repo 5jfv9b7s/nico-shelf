@@ -351,6 +351,16 @@ test('each new output selects IDs within its parent and rejects corrupted requir
     else a.data.model.n = '<svg>';
     a.fingerprint = await artifactFingerprint(a);
     await assert.rejects(() => validateCheckpoint(bad), /発見/);
+    const missing = structuredClone(result.checkpoint),
+      b = missing.completed[1];
+    if (kind === 'mca') b.data.model.masses[0] = 2;
+    else if (kind === 'dbscan') delete b.data.minPts;
+    else if (kind === 'profile') delete b.data.cohort.empty;
+    else if (kind === 'rediscover') delete b.data.counts.recentClassified;
+    else if (kind === 'timeline') delete b.data.counts.unknown;
+    else delete b.data.excluded.metadata;
+    b.fingerprint = await artifactFingerprint(b);
+    await assert.rejects(() => validateCheckpoint(missing), /発見/);
   }
 });
 test('new settings reject invalid dates, duplicated MCA fields and leakage; budget exhaustion is explicit', () => {

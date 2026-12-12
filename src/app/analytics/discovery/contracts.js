@@ -16,6 +16,12 @@ export function discoveryIds(kind, d, mode, index, limit) {
     return d.items[index].ids;
   }
   if (kind === 'timeline') {
+    if (
+      !d.counts ||
+      ['input', 'unknown', 'future'].some((k) => !integer(d.counts[k], 3000)) ||
+      !text(d.referenceDate)
+    )
+      fail();
     if (mode !== 'window' || !d.windows[index]) throw Error('期間の番号を確認してください');
     return d.windows[index].ids;
   }
@@ -60,7 +66,10 @@ export function validateDiscoveryData(kind, d) {
       !integer(d.groupCount, 1500) ||
       !integer(d.noise, 3000) ||
       !number(d.eps) ||
+      d.eps <= 0 ||
+      d.eps > 100 ||
       !integer(d.minPts, 50) ||
+      d.minPts < 2 ||
       !Array.isArray(d.keys) ||
       d.keys.some((v) => !text(v))
     )
@@ -126,7 +135,7 @@ export function validateDiscoveryData(kind, d) {
     if (
       !Array.isArray(m.masses) ||
       m.masses.length !== d.items.length ||
-      m.masses.some((v) => !number(v) || v <= 0) ||
+      m.masses.some((v) => !prob(v) || v <= 0) ||
       !Array.isArray(m.explained) ||
       m.explained.length !== m.dimensions ||
       m.explained.some((v) => !number(v) || v < 0 || v > 1.00000001) ||
@@ -149,12 +158,12 @@ export function validateDiscoveryData(kind, d) {
         !integer(s.unknown, 3000) ||
         !integer(s.empty, 3000) ||
         s.labeled + s.unknown + s.empty !== s.n ||
-        !nullable(s.entropy)
+        !(s.entropy === null || (number(s.entropy) && s.entropy >= 0 && s.entropy <= 32))
       )
         fail();
     if (
       d.cohort.n !== d.ids.length ||
-      !nullable(d.distance) ||
+      !(d.distance === null || prob(d.distance)) ||
       !integer(d.omitted) ||
       !Object.hasOwn(CATEGORY_FIELDS, d.field) ||
       !Array.isArray(d.items) ||
@@ -184,6 +193,27 @@ export function validateDiscoveryData(kind, d) {
       fail();
   }
   if (kind === 'rediscover') {
+    if (
+      !d.counts ||
+      [
+        'input',
+        'unknown',
+        'future',
+        'recent',
+        'recentClassified',
+        'recentUnknown',
+        'recentEmpty',
+        'older',
+        'unclassified',
+        'matches',
+      ].some((k) => !integer(d.counts[k], 3000))
+    )
+      fail();
+    if (
+      d.counts.recentClassified + d.counts.recentUnknown + d.counts.recentEmpty !==
+      d.counts.recent
+    )
+      fail();
     records();
     if (
       d.records.length > 100 ||
@@ -218,6 +248,12 @@ export function validateDiscoveryData(kind, d) {
   if (kind === 'timeline') {
     if (
       !d.counts ||
+      ['input', 'unknown', 'future'].some((k) => !integer(d.counts[k], 3000)) ||
+      !text(d.referenceDate)
+    )
+      fail();
+    if (
+      !d.counts ||
       Object.values(d.counts).some((v) => !integer(v, 3000)) ||
       !Array.isArray(d.windows) ||
       d.windows.length > 120 ||
@@ -238,8 +274,8 @@ export function validateDiscoveryData(kind, d) {
           !integer(w.unknown, 3000) ||
           !integer(w.empty, 3000) ||
           w.labeled + w.unknown + w.empty !== w.n ||
-          !nullable(w.entropy) ||
-          !nullable(w.distance) ||
+          !(w.entropy === null || (number(w.entropy) && w.entropy >= 0 && w.entropy <= 32)) ||
+          !(w.distance === null || prob(w.distance)) ||
           !text(w.reason),
       )
     )
@@ -248,6 +284,12 @@ export function validateDiscoveryData(kind, d) {
     if (all.length !== d.ids.length || new Set(all).size !== all.length) fail();
   }
   if (kind === 'supporters') {
+    if (
+      !d.excluded ||
+      ['metadata', 'views', 'age'].some((k) => !integer(d.excluded[k], 3000)) ||
+      !text(d.referenceDate)
+    )
+      fail();
     records();
     if (
       d.records.length > 100 ||
