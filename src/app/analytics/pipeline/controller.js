@@ -1,3 +1,4 @@
+import { NEW_METHODS } from '../discovery/config.js';
 import { explorationIds, explorationCsvRecords } from '../exploration/contracts.js';
 import {
   pipelineDefinition,
@@ -94,6 +95,12 @@ export function createPipelineController({
         node = definition.nodes.find((n) => !done.has(n.id));
       const reservation = node
         ? {
+            mca: 60000000,
+            dbscan: 150000000,
+            profile: 10000000,
+            rediscover: 10000000,
+            timeline: 10000000,
+            supporters: 10000000,
             ca: 10000000,
             network: 10000000,
             neighbors: 10000000,
@@ -243,7 +250,8 @@ export function createPipelineController({
       definition.nodes.push({ id, kind, parent, params: { ...nodeParameters(kind), ...params } });
       return id;
     };
-    if (['ca', 'network', 'neighbors', 'outliers'].includes(name)) add(name);
+    if (['ca', 'network', 'neighbors', 'outliers', ...NEW_METHODS.map((m) => m.id)].includes(name))
+      add(name);
     if (name === 'pca') add('kmeans', add('pca'));
     if (name === 'em') add('rules', add('em'));
     if (name === 'em-compare') {
@@ -368,9 +376,18 @@ export function createPipelineController({
       const params = nodeParameters(kind);
       if (kind === 'extract')
         params.mode =
-          { ca: 'row', network: 'edge', neighbors: 'rank', outliers: 'rank' }[
-            p().definition.nodes.find((n) => n.id === parent)?.kind
-          ] || 'rank';
+          {
+            ca: 'row',
+            network: 'edge',
+            neighbors: 'rank',
+            outliers: 'rank',
+            mca: 'category',
+            dbscan: 'group',
+            profile: 'category',
+            rediscover: 'rank',
+            timeline: 'window',
+            supporters: 'rank',
+          }[p().definition.nodes.find((n) => n.id === parent)?.kind] || 'rank';
       p().definition.nodes.push({ id, kind, parent, params });
       p().selected = id;
     }

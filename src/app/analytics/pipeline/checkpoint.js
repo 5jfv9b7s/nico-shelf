@@ -11,6 +11,12 @@ import {
 import { ALL_METRICS } from '../datasets/derived.js';
 export const unitBudget = (kind) =>
   ({
+    mca: 60000000,
+    dbscan: 150000000,
+    profile: 10000000,
+    rediscover: 10000000,
+    timeline: 10000000,
+    supporters: 10000000,
     ca: 10000000,
     network: 10000000,
     neighbors: 10000000,
@@ -60,6 +66,11 @@ export async function createCheckpoint(rows, configuration, runId) {
         keys.add(k);
       }
     }
+  for (const n of pipeline.nodes) {
+    if (n.kind === 'timeline' && n.params.timeSource === 'published') keys.add('published');
+    if (n.kind === 'supporters')
+      for (const k of ['views', 'published', n.params.reaction]) keys.add(k);
+  }
   const snapshot = await captureSnapshot(
     prepareDataset(rows).rows,
     {
@@ -69,6 +80,7 @@ export async function createCheckpoint(rows, configuration, runId) {
       snapshotClassificationTargets: pipeline.nodes.some((n) => n.kind === 'evaluate'),
       snapshotRegistrationTimes:
         config.options.pipelineTime === true ||
+        pipeline.nodes.some((n) => ['rediscover', 'timeline'].includes(n.kind)) ||
         pipeline.nodes.some(
           (n) => n.kind === 'evaluate' && configuration.comparison?.evaluation === 'time',
         ),

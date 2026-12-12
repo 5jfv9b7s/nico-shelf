@@ -1,3 +1,7 @@
+# v0.34.0 — グループ化と音楽発見
+
+MCA・DBSCANと、嗜好プロファイル・実登録日時による再発見/変遷・支持候補を追加。[仕様](docs/DISCOVERY.md)、[更新手順](UPDATE_v0.34.0.md)、[検証](docs/VALIDATION_v0.34.0.md)。リスト名や日時の欠損から推測する処理は追加しません。
+
 # v0.33.0 — 探索・発見
 
 対応分析・共起ネットワーク・近傍検索・Isolation Forestを追加しました。曲群の選択とパイプライン連携に対応。[仕様](docs/EXPLORATION.md)、[更新手順](UPDATE_v0.33.0.md)、[検証](docs/VALIDATION_v0.33.0.md)。

@@ -77,9 +77,23 @@ export function validateExplorationParams(kind, p) {
     if (p.threshold <= 0 || p.threshold > 1) throw Error('外れ度のしきい値は0より大きく1以下です');
   }
   if (kind === 'extract') {
-    integer('index', 0, 899);
+    integer('index', 0, 2999);
     integer('limit', 1, 500);
-    if (!['row', 'column', 'cell', 'edge', 'node', 'rank', 'flagged'].includes(p.mode))
+    if (
+      ![
+        'row',
+        'column',
+        'cell',
+        'edge',
+        'node',
+        'rank',
+        'flagged',
+        'category',
+        'group',
+        'noise',
+        'window',
+      ].includes(p.mode)
+    )
       throw Error('抽出方法を選択してください');
   }
 }

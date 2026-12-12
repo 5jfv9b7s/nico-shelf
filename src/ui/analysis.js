@@ -1,3 +1,4 @@
+import { discoveryHome } from './analytics/workspace/discovery.js';
 import { explorationHome } from './analytics/workspace/exploration.js';
 import { historyWorkspace, historyCurrentControls } from './analytics/workspace/history.js';
 import { comparisonWorkspace } from './analytics/workspace/comparison.js';
@@ -556,6 +557,8 @@ export const METHOD_VIEWS = Object.freeze({
 });
 
 export function renderAnalysis({ state, rows, hero }) {
+  if (state.analyticsStudio?.enabled && state.analyticsStudio.page === 'discovery')
+    return discoveryHome(state, hero);
   if (state.analyticsStudio?.enabled && state.analyticsStudio.page === 'exploration')
     return explorationHome(state, hero);
   if (state.analyticsStudio?.enabled && state.analyticsStudio.page === 'pipeline')

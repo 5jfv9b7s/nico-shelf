@@ -1,4 +1,7 @@
+import { discoveryIds, validateDiscoveryData, discoveryCsv } from '../discovery/contracts.js';
 export function explorationIds(kind, data, mode, index = 0, limit = 20) {
+  const selected = discoveryIds(kind, data, mode, index, limit);
+  if (selected !== null) return selected;
   if (kind === 'ca') {
     if (!['row', 'column', 'cell'].includes(mode)) throw Error('行・列・セルを選択してください');
     const row = mode === 'cell' ? Math.floor(index / data.columnItems.length) : index,
@@ -31,6 +34,7 @@ export function explorationIds(kind, data, mode, index = 0, limit = 20) {
 }
 import { CATEGORY_FIELDS } from './config.js';
 export function validateExplorationData(kind, d) {
+  validateDiscoveryData(kind, d);
   if (!['ca', 'network', 'neighbors', 'outliers'].includes(kind)) return;
   const ids = new Set(d.ids),
     fail = () => {
@@ -250,6 +254,8 @@ export function validateExplorationData(kind, d) {
   }
 }
 export function explorationCsvRecords(kind, d) {
+  const records = discoveryCsv(kind, d);
+  if (records !== null) return records;
   if (kind === 'network' && d.edges)
     return d.edges.map((e) => ({
       source: d.nodes[e.source].label,
