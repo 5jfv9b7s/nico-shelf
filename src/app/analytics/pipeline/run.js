@@ -1,3 +1,7 @@
+import { dbscanAnalysis } from '../discovery/dbscan.js';
+import { mcaAnalysis } from '../discovery/mca.js';
+import { profileAnalysis, rediscoverAnalysis, timelineAnalysis } from '../discovery/profiles.js';
+import { supporterAnalysis } from '../discovery/supporters.js';
 import { correspondenceAnalysis } from '../exploration/correspondence.js';
 import { cooccurrenceNetwork } from '../exploration/network.js';
 import { nearestNeighbors } from '../exploration/neighbors.js';
@@ -39,7 +43,7 @@ export function joinPipelineRows(rows, ids) {
   return ids.map((id) => byId.get(id));
 }
 function numeric(parent, rows, options) {
-  if (parent.type === 'numeric')
+  if (['numeric', 'latent-categories'].includes(parent.type))
     return { ids: parent.data.ids, values: parent.data.values, keys: parent.data.keys };
   const data = completeData(rows, options.features, options.logCounts, options.datasetPreprocess);
   return { ids: data.videos.map((v) => v.id), values: data.values, keys: [...options.features] };
@@ -56,6 +60,18 @@ async function calculate(cp, node, parent, budget) {
     };
   const rows = joinPipelineRows(scope.rows, parent.data.ids),
     p = node.params;
+  if (node.kind === 'mca') return mcaAnalysis(rows, p, budget);
+  if (node.kind === 'dbscan') {
+    const data = numeric(parent, rows, options);
+    return {
+      ...dbscanAnalysis(data, p, budget),
+      dropped: parent.data.ids.length - data.ids.length,
+    };
+  }
+  if (node.kind === 'profile') return profileAnalysis(rows, p, options, budget);
+  if (node.kind === 'rediscover') return rediscoverAnalysis(rows, p, budget);
+  if (node.kind === 'timeline') return timelineAnalysis(rows, p, budget);
+  if (node.kind === 'supporters') return supporterAnalysis(rows, p, budget);
   if (node.kind === 'ca') return correspondenceAnalysis(rows, p, budget);
   if (node.kind === 'network') return cooccurrenceNetwork(rows, p, budget);
   if (node.kind === 'neighbors') return nearestNeighbors(rows, p, options, budget);

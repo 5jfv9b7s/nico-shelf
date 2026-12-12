@@ -9,7 +9,7 @@ import { datasetFingerprint } from '../core/fingerprint.js';
 import { validateComparisonConfig } from '../comparison/config.js';
 import { validatePipelineDefinition } from '../pipeline/config.js';
 export const HISTORY_VERSION = 1,
-  APP_ANALYTICS_VERSION = '0.33.0',
+  APP_ANALYTICS_VERSION = '0.34.0',
   PACKAGE_LIMIT = 32 * 1024 * 1024;
 export { preferenceDefaults, historyDefaults } from './state.js';
 export function storageError(code, message) {

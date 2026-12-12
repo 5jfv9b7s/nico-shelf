@@ -1,3 +1,4 @@
+import { checkDiscovery } from './browser-discovery.mjs';
 import { checkExploration } from './browser-exploration.mjs';
 import { checkPipeline } from './browser-pipeline.mjs';
 import { checkComparison } from './browser-comparison.mjs';
@@ -371,6 +372,7 @@ try {
     await checkComparison({ page, name, output, report, layout });
     await checkPipeline({ page, name, output, report, layout });
     await checkExploration({ page, name, output, report, layout });
+    await checkDiscovery({ page, name, output, report, layout });
     await page.locator('[data-studio-action="disable"]').click();
     assert.equal(
       await page.evaluate(() => window.nicoBrowserCheck.state.analyticsStudio.enabled),

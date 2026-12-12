@@ -1,7 +1,8 @@
+import { discoveryParams, validateDiscoveryParams } from '../discovery/config.js';
 import { validateExplorationParams } from '../exploration/config.js';
 export const PIPELINE_ID = 'pipeline.dag';
-export const PIPELINE_VERSION = '2';
-export const PIPELINE_APP_VERSION = '0.33.0';
+export const PIPELINE_VERSION = '3';
+export const PIPELINE_APP_VERSION = '0.34.0';
 export const PIPELINE_LIMITS = Object.freeze({
   nodes: 12,
   rows: 3000,
@@ -10,19 +11,48 @@ export const PIPELINE_LIMITS = Object.freeze({
   unitMs: 60000,
 });
 export const PIPELINE_KINDS = Object.freeze({
+  mca: { label: '多重対応分析（MCA）', type: 'latent-categories', accept: ['dataset'] },
+  dbscan: { label: 'DBSCAN', type: 'density', accept: ['dataset', 'numeric', 'latent-categories'] },
+  profile: { label: '嗜好プロファイル', type: 'profile', accept: ['dataset'] },
+  rediscover: { label: '楽曲の再発見', type: 'rediscovery', accept: ['dataset'] },
+  timeline: { label: '嗜好の変遷', type: 'temporal', accept: ['dataset'] },
+  supporters: { label: '支持が高い曲の候補', type: 'supporters', accept: ['dataset'] },
   ca: { label: '対応分析', type: 'correspondence', accept: ['dataset'] },
   network: { label: '共起ネットワーク', type: 'network', accept: ['dataset'] },
   neighbors: { label: '近傍検索（kNN）', type: 'neighbors', accept: ['dataset'] },
-  outliers: { label: '外れ値探索', type: 'outliers', accept: ['dataset', 'numeric'] },
+  outliers: {
+    label: '外れ値探索',
+    type: 'outliers',
+    accept: ['dataset', 'numeric', 'latent-categories'],
+  },
   extract: {
     label: '探索結果から曲を選ぶ',
     type: 'dataset',
-    accept: ['correspondence', 'network', 'neighbors', 'outliers'],
+    accept: [
+      'correspondence',
+      'network',
+      'neighbors',
+      'outliers',
+      'latent-categories',
+      'density',
+      'profile',
+      'rediscovery',
+      'temporal',
+      'supporters',
+    ],
   },
   source: { label: '入力データ', type: 'dataset', accept: [] },
-  pca: { label: '主成分得点', type: 'numeric', accept: ['dataset', 'numeric'] },
-  kmeans: { label: 'k-means', type: 'clusters', accept: ['dataset', 'numeric'] },
-  em: { label: 'EM', type: 'clusters', accept: ['dataset', 'numeric'] },
+  pca: {
+    label: '主成分得点',
+    type: 'numeric',
+    accept: ['dataset', 'numeric', 'latent-categories'],
+  },
+  kmeans: {
+    label: 'k-means',
+    type: 'clusters',
+    accept: ['dataset', 'numeric', 'latent-categories'],
+  },
+  em: { label: 'EM', type: 'clusters', accept: ['dataset', 'numeric', 'latent-categories'] },
   regression: { label: '回帰の残差（探索）', type: 'residuals', accept: ['dataset'] },
   rules: { label: '相関ルール', type: 'rules', accept: ['dataset', 'clusters'] },
   evaluate: { label: '分類の検証（学習側PCA可）', type: 'predictions', accept: ['dataset'] },
@@ -33,7 +63,8 @@ export const PIPELINE_KINDS = Object.freeze({
   },
 });
 export const nodeParameters = (kind) =>
-  ({
+  discoveryParams(kind) ||
+  {
     ca: { rowField: 'voice', columnField: 'playlist', minCount: 2, maxItems: 20 },
     network: {
       rowField: 'voice',
@@ -67,7 +98,8 @@ export const nodeParameters = (kind) =>
       strategy: 'group',
       metric: 'absolute',
     },
-  })[kind] || {};
+  }[kind] ||
+  {};
 export const pipelineDefinition = () => ({
   schemaVersion: 1,
   mode: 'exploration',
@@ -134,6 +166,7 @@ export function validatePipelineDefinition(value) {
         throw Error('ステップの数値が指定範囲外です');
     };
     validateExplorationParams(n.kind, params);
+    validateDiscoveryParams(n.kind, params);
     if (n.kind === 'pca') integer('components', 1, 8);
     if (['kmeans', 'em'].includes(n.kind)) {
       integer('k', 2, 8);

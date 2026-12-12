@@ -1,3 +1,5 @@
+import { NEW_METHODS, ADVANCED_METHODS } from '../../../app/analytics/discovery/config.js';
+import { discoveryOutput, advancedParameters, advancedModes } from './discovery.js';
 import { CATEGORY_FIELDS, EXPLORATION_METHODS } from '../../../app/analytics/exploration/config.js';
 import { explorationOutput, explorationSelection } from './exploration.js';
 import { esc } from '../../../lib.js';
@@ -55,10 +57,12 @@ function field(node, key, label, choices = null) {
       ? '<select ' + attrs + '>' + option(choices, value) + '</select>'
       : '<input ' +
         attrs +
-        ' type="number" value="' +
-        (Number.isFinite(value) ? value : '') +
+        ' type="' +
+        (typeof value === 'string' ? (key === 'referenceDate' ? 'date' : 'text') : 'number') +
+        '" value="' +
+        esc(typeof value === 'string' ? value : Number.isFinite(value) ? value : '') +
         '" step="' +
-        (['support', 'confidence', 'numericWeight', 'minScore', 'threshold'].includes(key)
+        (['support', 'confidence', 'numericWeight', 'minScore', 'threshold', 'eps'].includes(key)
           ? '0.01'
           : '1') +
         '">') +
@@ -153,8 +157,8 @@ function graph(definition, completed) {
     '</g></svg></div>'
   );
 }
-function params(node, definition) {
-  let html = '';
+function params(node, definition, state) {
+  let html = advancedParameters(node, state, field);
   const p = definition.nodes.find((n) => n.id === node.parent);
   const categories = Object.entries(CATEGORY_FIELDS);
   if (['ca', 'network'].includes(node.kind))
@@ -196,7 +200,8 @@ function params(node, definition) {
       field(node, 'threshold', '外れ度のしきい値（0超〜1）');
   if (node.kind === 'extract') {
     const modes =
-      p?.kind === 'ca'
+      advancedModes(p?.kind) ||
+      (p?.kind === 'ca'
         ? [
             ['row', '行カテゴリ'],
             ['column', '列カテゴリ'],
@@ -210,7 +215,7 @@ function params(node, definition) {
           : [
               ['rank', '上位から曲数で選ぶ'],
               ...(p?.kind === 'outliers' ? [['flagged', 'しきい値以上から選ぶ']] : []),
-            ];
+            ]);
     html +=
       field(node, 'mode', '抽出する条件', modes) +
       field(node, 'index', 'カテゴリ・辺・セルの番号（0始まり、セルは行順）') +
@@ -311,7 +316,9 @@ function output(state) {
     action('csv', 'このステップのCSVを保存') +
     action('checkpoint', '完了済みチェックポイントを書き出す') +
     '</div>';
-  if (EXPLORATION_METHODS.some((m) => m.id === a.kind))
+  if (NEW_METHODS.some((m) => m.id === a.kind))
+    html += discoveryOutput(a, titles, p.stale || p.busy);
+  else if (EXPLORATION_METHODS.some((m) => m.id === a.kind))
     html += explorationOutput(a, titles, p.stale || p.busy);
   else if (data.values)
     html += table(
@@ -432,7 +439,7 @@ export function pipelineWorkspace(state, hero) {
   html +=
     '<section class="panel"><h2>組み合わせから始める</h2><p>任意のコードは実行しません。各ステップはこのブラウザで計算します。保存は選択制です。</p><div class="analysis-actions">' +
     [
-      ...EXPLORATION_METHODS.map((m) => [m.id, m.label]),
+      ...[...EXPLORATION_METHODS, ...ADVANCED_METHODS].map((m) => [m.id, m.label]),
       ['pca', '主成分 → k-means'],
       ['em', 'EM → 相関ルール'],
       ['em-compare', '同じ入力のEMをk=2・3・4で比較'],
@@ -544,7 +551,7 @@ export function pipelineWorkspace(state, hero) {
         ) +
         '</select></label>';
     html +=
-      params(n, raw) +
+      params(n, raw, state) +
       '</fieldset><div class="analysis-actions">' +
       action('select', '成果物を見る', 'data-node="' + esc(n.id) + '"', !a) +
       (n.kind === 'source'

@@ -5225,3 +5225,17 @@ button.scatter-legend-entry:focus-visible {
   min-width: 520px;
   margin: 0 auto;
 }
+
+.discovery-line {
+  fill: none;
+  stroke: #f6cb81;
+  stroke-width: 3;
+}
+.discovery-noise {
+  fill: none;
+  stroke: #f6cb81;
+  stroke-width: 2;
+}
+.discovery-output .analysis-table {
+  min-width: 560px;
+}

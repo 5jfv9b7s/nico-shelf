@@ -1,3 +1,4 @@
+import { ADVANCED_METHODS } from '../../../app/analytics/discovery/config.js';
 import { esc } from '../../../lib.js';
 import { EXPLORATION_METHODS, CATEGORY_FIELDS } from '../../../app/analytics/exploration/config.js';
 import { studioToolbar } from './home.js';
@@ -30,18 +31,20 @@ export function explorationHome(state, hero) {
     hero('EXPLORATION', '探索・発見', 'カテゴリのつながりや、似た特徴・珍しい特徴から曲を探す。') +
     studioToolbar(state) +
     '<section class="panel exploration-home"><p>各手法はパイプラインの2ステップ（入力 → 分析）で始められます。対象はデータセット編集、数値項目は実行画面で変更できます。計算はこのブラウザ内です。</p><div class="studio-goals">' +
-    EXPLORATION_METHODS.map(
-      (m) =>
-        '<button type="button" class="studio-goal" data-pipeline-action="template" data-template="' +
-        m.id +
-        '"><small>' +
-        esc(m.label) +
-        '</small><strong>' +
-        esc(m.goal) +
-        '</strong><span>' +
-        esc(m.description) +
-        '</span><span>条件を設定する →</span></button>',
-    ).join('') +
+    [...EXPLORATION_METHODS, ...ADVANCED_METHODS]
+      .map(
+        (m) =>
+          '<button type="button" class="studio-goal" data-pipeline-action="template" data-template="' +
+          m.id +
+          '"><small>' +
+          esc(m.label) +
+          '</small><strong>' +
+          esc(m.goal) +
+          '</strong><span>' +
+          esc(m.description) +
+          '</span><span>条件を設定する →</span></button>',
+      )
+      .join('') +
     '</div><p>音源は解析しません。近さや珍しさは、選んだメタデータと対象ライブラリ内での値です。曲の品質・好み・因果関係を示すものではありません。</p></section>'
   );
 }
