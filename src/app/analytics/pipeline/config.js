@@ -2,7 +2,7 @@ import { discoveryParams, validateDiscoveryParams } from '../discovery/config.js
 import { validateExplorationParams } from '../exploration/config.js';
 export const PIPELINE_ID = 'pipeline.dag';
 export const PIPELINE_VERSION = '3';
-export const PIPELINE_APP_VERSION = '0.34.0';
+export const PIPELINE_APP_VERSION = '0.35.0';
 export const PIPELINE_LIMITS = Object.freeze({
   nodes: 12,
   rows: 3000,

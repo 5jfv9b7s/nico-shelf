@@ -32,6 +32,31 @@ export function createAnalysisController({
       type: 'module',
     }),
 }) {
+  let recommendationController = null;
+  function withRecommendations(fn) {
+    if (recommendationController) return fn(recommendationController);
+    const requestedOwner = state.user?.id,
+      requestedEpoch = historyEpoch;
+    if (!requestedOwner) return;
+    void import('./analytics/discovery/recommendation-controller.js')
+      .then(({ createRecommendationController }) => {
+        if (requestedOwner !== state.user?.id || requestedEpoch !== historyEpoch) return;
+        recommendationController ||= createRecommendationController({
+          root,
+          state,
+          render,
+          getLibrary: () => buildLibraryRows(state.library),
+          storeOptions: historyStoreOptions,
+        });
+        return fn(recommendationController);
+      })
+      .catch(() => {
+        if (requestedOwner === state.user?.id && requestedEpoch === historyEpoch) {
+          state.analyticsStudio.recommendation.error = '候補機能を読み込めませんでした';
+          render();
+        }
+      });
+  }
   let historyController = null,
     historyPending = null,
     historyEpoch = 0;
@@ -196,6 +221,7 @@ export function createAnalysisController({
     comparisonController.execute(saved);
   }
   function cancel() {
+    recommendationController?.cancel();
     pipelineController.stop();
     comparisonController.cancel();
     generation++;
@@ -221,6 +247,7 @@ export function createAnalysisController({
     if (state.analyticsStudio) {
       comparisonController.reset();
       pipelineController.invalidate();
+      recommendationController?.invalidate();
       state.analyticsStudio.envelope = null;
       state.analyticsStudio.preview = null;
       state.analyticsStudio.previewError = '';
@@ -229,6 +256,8 @@ export function createAnalysisController({
   }
   function synchronize() {
     if (owner !== state.user?.id) {
+      recommendationController?.close();
+      recommendationController = null;
       historyEpoch++;
       historyController?.close();
       historyController = null;
@@ -350,6 +379,20 @@ export function createAnalysisController({
   root.addEventListener('click', (event) => {
     const button = event.target.closest('button');
     if (!button || !state.user) return;
+    if (button.dataset.recAction || button.dataset.studioAction === 'recommendation') {
+      synchronize();
+      if (button.dataset.studioAction === 'recommendation') {
+        cancel();
+        state.analyticsStudio.enabled = true;
+        state.analyticsStudio.page = 'recommendation';
+        render();
+        withRecommendations((c) => c.open());
+      } else {
+        if (button.dataset.recAction === 'run' || button.dataset.recAction === 'import') cancel();
+        withRecommendations((c) => c.handle(button));
+      }
+      return;
+    }
     if (button.dataset.pipelineAction) {
       synchronize();
       const action = button.dataset.pipelineAction;
@@ -661,6 +704,22 @@ export function createAnalysisController({
   root.addEventListener('change', (event) => {
     const input = event.target;
     if (!state.user) return;
+    if (
+      input.dataset.recImport !== undefined ||
+      input.dataset.recConfig ||
+      input.dataset.recFeedback
+    ) {
+      synchronize();
+      if (input.dataset.recImport !== undefined) {
+        const file = input.files?.[0];
+        if (file) {
+          cancel();
+          withRecommendations((c) => c.importFile(file));
+        }
+        input.value = '';
+      } else withRecommendations((c) => c.change(input));
+      return;
+    }
     if (input.dataset.pipelineImport !== undefined) {
       const file = input.files?.[0];
       if (file) void pipelineController.importFile(file);

@@ -5239,3 +5239,113 @@ button.scatter-legend-entry:focus-visible {
 .discovery-output .analysis-table {
   min-width: 560px;
 }
+
+.recommendation-workspace {
+  display: grid;
+  gap: 22px;
+}
+.recommendation-workspace .panel {
+  min-width: 0;
+}
+.recommendation-workspace h2 {
+  margin-top: 0;
+}
+.recommendation-workspace p {
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.recommendation-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 16px;
+}
+.recommendation-workspace .control-label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 12px 0;
+}
+.recommendation-workspace input:not([type='checkbox']),
+.recommendation-workspace select,
+.recommendation-workspace textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px;
+  color: var(--text, #dfe9f6);
+  background: #0c1b2b;
+  border: 1px solid #547082;
+  border-radius: 8px;
+  font: inherit;
+}
+.recommendation-workspace textarea {
+  resize: vertical;
+}
+.recommendation-workspace fieldset {
+  min-width: 0;
+  border: 1px solid #547082;
+  border-radius: 10px;
+  margin: 12px 0;
+}
+.recommendation-fields,
+.recommendation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.recommendation-fields label,
+.recommendation-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.recommendation-workspace input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  accent-color: #76dfcf;
+}
+.recommendation-actions .btn {
+  min-height: 44px;
+  white-space: normal;
+  text-align: left;
+}
+.recommendation-workspace .analysis-table-scroll {
+  max-width: 100%;
+}
+.recommendation-workspace .analysis-table {
+  min-width: 700px;
+}
+.recommendation-workspace .analysis-table .control-label {
+  min-width: 130px;
+}
+.recommendation-summary {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+.recommendation-summary p {
+  padding: 14px;
+  border: 1px solid #547082;
+  border-radius: 10px;
+  margin: 0;
+}
+.recommendation-summary strong {
+  display: block;
+  font-size: 22px;
+  color: #76dfcf;
+}
+@media (max-width: 700px) {
+  .recommendation-grid,
+  .recommendation-summary {
+    grid-template-columns: 1fr;
+  }
+  .recommendation-actions .btn {
+    width: 100%;
+  }
+}
+
+.recommendation-workspace button {
+  min-height: 44px;
+}

@@ -1,3 +1,4 @@
+import { recommendationDefaults } from '../discovery/recommendation-state.js';
 import { historyDefaults } from '../history/state.js';
 import { comparisonDefaults } from '../comparison/config.js';
 import { pipelineDefaults } from '../pipeline/config.js';
@@ -14,4 +15,5 @@ export const studioDefaults = () => ({
   replaySource: null,
   comparison: comparisonDefaults(),
   pipeline: pipelineDefaults(),
+  recommendation: recommendationDefaults(),
 });
