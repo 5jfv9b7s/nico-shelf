@@ -34,6 +34,7 @@ export function createAnalysisController({
 }) {
   let recommendationController = null;
   function withRecommendations(fn) {
+    if (recommendationController) return fn(recommendationController);
     const requestedOwner = state.user?.id,
       requestedEpoch = historyEpoch;
     if (!requestedOwner) return;

@@ -153,7 +153,7 @@ export function recommendationWorkspace(state, hero) {
       r.vocabulary.size +
       '項目（上限外 ' +
       r.vocabulary.truncated +
-      '）。曲名・音源・再生数は類似度に使いません。</p>';
+      '）。曲名・音源・再生数は類似度に使いません。基準にない特徴は計算から除外するため、共通特徴が少なくても高い値になる場合があります。</p>';
     h +=
       '<div class="recommendation-summary"><p>調整後の平均類似度 <strong>' +
       num(r.comparison.meanSimilarity) +

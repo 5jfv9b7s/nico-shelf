@@ -89,7 +89,17 @@ export function validateCandidatePool(value) {
       x[k] =
         a === null
           ? null
-          : [...new Set(a.map((v) => v.normalize('NFKC').trim()).filter(Boolean))].sort(compare);
+          : [
+              ...new Set(
+                a
+                  .map((v) => {
+                    const normalized = v.normalize('NFKC').trim();
+                    if (normalized.length > 200) fail(k + 'は正規化後も200字以内にしてください');
+                    return normalized;
+                  })
+                  .filter(Boolean),
+              ),
+            ].sort(compare);
     }
     x.uploader = r.uploader == null ? null : text(r.uploader, 200, '投稿者');
     return x;

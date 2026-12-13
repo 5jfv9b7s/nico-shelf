@@ -190,6 +190,7 @@ test('candidate imports reject unsupported schema, invalid status/ID, oversized 
     pool([row('sm11', ['x'], { status: 'active' })]),
     pool([row('sm11', Array(101).fill('x'))]),
     pool([row('sm11', ['x'.repeat(201)])]),
+    pool([row('sm11', ['㍿'.repeat(100)])]),
     pool(Array(2001).fill(row('sm11', ['x']))),
     { ...candidates, schemaVersion: 2 },
   ])
