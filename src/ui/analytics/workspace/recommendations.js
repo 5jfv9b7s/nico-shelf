@@ -3,7 +3,9 @@ import { studioToolbar } from './home.js';
 import { RECOMMENDATION_FIELDS } from '../../../app/analytics/discovery/recommendation-state.js';
 import { table } from '../components/html.js';
 const button = (action, label, disabled = false) =>
-  '<button type="button" class="btn subtle" data-rec-action="' +
+  '<button type="button" class="btn ' +
+  (action === 'run' ? 'primary' : 'subtle') +
+  '" data-rec-action="' +
   action +
   '"' +
   (disabled ? ' disabled' : '') +

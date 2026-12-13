@@ -332,3 +332,22 @@ test('closed or changed-owner storage connection is rejected', async () => {
     /アカウント/,
   );
 });
+
+test('native change reentrancy does not render again for unchanged values', () => {
+  const f = controllerFixture();
+  for (const input of [
+    { dataset: { recConfig: 'diversity' }, value: '0.35' },
+    { dataset: { recConfig: 'playlistId' }, value: '' },
+    { dataset: { recConfig: 'fields' }, value: 'tag', checked: true },
+    { dataset: { recConfig: 'useLikes' }, checked: false },
+    { dataset: { recFeedback: 'sm11' }, value: '' },
+  ])
+    f.controller.change(input);
+  assert.equal(f.state.analyticsStudio.recommendation.dirty, false);
+  const changed = { dataset: { recConfig: 'diversity' }, value: '0.8' };
+  f.controller.change(changed);
+  f.state.analyticsStudio.recommendation.dirty = false;
+  f.controller.change(changed);
+  assert.equal(f.state.analyticsStudio.recommendation.dirty, false);
+  f.controller.close();
+});

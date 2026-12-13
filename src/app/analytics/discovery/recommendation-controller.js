@@ -303,6 +303,10 @@ export function createRecommendationController({
   }
   function change(input) {
     if (input.dataset.recFeedback) {
+      if (
+        (s().feedback.find((r) => r.id === input.dataset.recFeedback)?.value || '') === input.value
+      )
+        return;
       try {
         const id = input.dataset.recFeedback,
           feedback = s().feedback.filter((r) => r.id !== id);
@@ -321,13 +325,21 @@ export function createRecommendationController({
     const k = input.dataset.recConfig;
     if (!k) return;
     if (k === 'fields') {
+      if (s().config.fields.includes(input.value) === input.checked) return;
       const fields = new Set(s().config.fields);
       input.checked ? fields.add(input.value) : fields.delete(input.value);
       s().config.fields = [...fields];
-    } else if (k === 'useLikes') s().config[k] = input.checked;
-    else if (['diversity', 'limit'].includes(k))
-      s().config[k] = input.value.trim() === '' ? NaN : Number(input.value);
-    else if (k === 'playlistId') s().config[k] = input.value;
+    } else if (k === 'useLikes') {
+      if (s().config[k] === input.checked) return;
+      s().config[k] = input.checked;
+    } else if (['diversity', 'limit'].includes(k)) {
+      const next = input.value.trim() === '' ? NaN : Number(input.value);
+      if (Object.is(s().config[k], next)) return;
+      s().config[k] = next;
+    } else if (k === 'playlistId') {
+      if (s().config[k] === input.value) return;
+      s().config[k] = input.value;
+    } else return;
     changed();
     render();
     root

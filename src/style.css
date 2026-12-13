@@ -5345,3 +5345,7 @@ button.scatter-legend-entry:focus-visible {
     width: 100%;
   }
 }
+
+.recommendation-workspace button {
+  min-height: 44px;
+}
