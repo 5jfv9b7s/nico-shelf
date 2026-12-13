@@ -268,6 +268,32 @@ test('bounded candidate/feature/reference limits fail before unbounded ranking',
     ),
     /3000/,
   );
+  await assert.rejects(
+    rankCandidates(
+      Array.from({ length: 2100 }, (_, i) =>
+        row(
+          'sm' + (i + 1),
+          Array.from({ length: 100 }, (_, j) => 'tag' + j),
+        ),
+      ),
+      candidates,
+      config(),
+    ),
+    /カテゴリが多すぎ/,
+  );
+  await assert.rejects(
+    rankCandidates(
+      Array.from({ length: 400 }, (_, i) =>
+        row(
+          'sm' + (i + 1),
+          Array.from({ length: 100 }, (_, j) => 'tag' + i + '-' + j),
+        ),
+      ),
+      candidates,
+      config(),
+    ),
+    /カテゴリ種類が多すぎ/,
+  );
 });
 function controllerFixture() {
   const state = {
