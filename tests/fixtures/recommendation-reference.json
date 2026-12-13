@@ -1,0 +1,153 @@
+{
+  "generator": "NumPy 2.3.5",
+  "library": [
+    {
+      "id": "sm1",
+      "title": "sm1",
+      "status": "public",
+      "tags": ["a"]
+    },
+    {
+      "id": "sm2",
+      "title": "sm2",
+      "status": "public",
+      "tags": ["a", "b"]
+    },
+    {
+      "id": "sm3",
+      "title": "sm3",
+      "status": "public",
+      "tags": ["b", "c"]
+    },
+    {
+      "id": "sm4",
+      "title": "sm4",
+      "status": "public",
+      "tags": ["a", "c", "d"]
+    }
+  ],
+  "candidates": [
+    {
+      "id": "sm11",
+      "title": "sm11",
+      "status": "public",
+      "tags": ["a", "b"]
+    },
+    {
+      "id": "sm12",
+      "title": "sm12",
+      "status": "public",
+      "tags": ["a"]
+    },
+    {
+      "id": "sm13",
+      "title": "sm13",
+      "status": "public",
+      "tags": ["c", "d"]
+    },
+    {
+      "id": "sm14",
+      "title": "sm14",
+      "status": "public",
+      "tags": ["a", "b", "c"]
+    },
+    {
+      "id": "sm15",
+      "title": "sm15",
+      "status": "public",
+      "tags": ["b", "c"]
+    },
+    {
+      "id": "sm16",
+      "title": "sm16",
+      "status": "public",
+      "tags": ["d"]
+    }
+  ],
+  "cases": [
+    {
+      "config": {
+        "diversity": 0,
+        "limit": 4
+      },
+      "records": [
+        {
+          "id": "sm14",
+          "relevance": 0.9262997659806409,
+          "selectionScore": 0.9262997659806409
+        },
+        {
+          "id": "sm11",
+          "relevance": 0.839089604619061,
+          "selectionScore": 0.839089604619061
+        },
+        {
+          "id": "sm12",
+          "relevance": 0.7083429070156204,
+          "selectionScore": 0.7083429070156204
+        },
+        {
+          "id": "sm15",
+          "relevance": 0.6618421767621999,
+          "selectionScore": 0.6618421767621999
+        }
+      ]
+    },
+    {
+      "config": {
+        "diversity": 0.35,
+        "limit": 4
+      },
+      "records": [
+        {
+          "id": "sm14",
+          "relevance": 0.9262997659806409,
+          "selectionScore": 0.6020948478874166
+        },
+        {
+          "id": "sm12",
+          "relevance": 0.7083429070156204,
+          "selectionScore": 0.2865372484412272
+        },
+        {
+          "id": "sm11",
+          "relevance": 0.839089604619061,
+          "selectionScore": 0.2690604402362559
+        },
+        {
+          "id": "sm13",
+          "relevance": 0.45411874262683516,
+          "selectionScore": 0.1621982970995471
+        }
+      ]
+    },
+    {
+      "config": {
+        "diversity": 0.8,
+        "limit": 4
+      },
+      "records": [
+        {
+          "id": "sm14",
+          "relevance": 0.9262997659806409,
+          "selectionScore": 0.18525995319612815
+        },
+        {
+          "id": "sm16",
+          "relevance": 0.239385193527127,
+          "selectionScore": 0.04787703870542539
+        },
+        {
+          "id": "sm12",
+          "relevance": 0.7083429070156204,
+          "selectionScore": -0.2557843125829927
+        },
+        {
+          "id": "sm11",
+          "relevance": 0.839089604619061,
+          "selectionScore": -0.4638341996844937
+        }
+      ]
+    }
+  ]
+}

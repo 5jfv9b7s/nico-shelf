@@ -46,7 +46,7 @@ export function discoveryHome(state, hero) {
         esc(m.description) +
         '</span><span>条件を設定する →</span></button>',
     ).join('') +
-    '</div><p>計算はブラウザ内で行います。実行時点のメタデータを使った探索で、好きになる確率や曲の品質を判定するものではありません。</p></section>'
+    '</div><p><button type="button" class="btn primary" data-studio-action="recommendation">未登録の候補を持ち込んで比較する →</button></p><p>計算はブラウザ内で行います。実行時点のメタデータを使った探索で、好きになる確率や曲の品質を判定するものではありません。</p></section>'
   );
 }
 export function advancedModes(kind) {

@@ -1,3 +1,4 @@
+import { recommendationWorkspace } from './analytics/workspace/recommendations.js';
 import { discoveryHome } from './analytics/workspace/discovery.js';
 import { explorationHome } from './analytics/workspace/exploration.js';
 import { historyWorkspace, historyCurrentControls } from './analytics/workspace/history.js';
@@ -557,6 +558,8 @@ export const METHOD_VIEWS = Object.freeze({
 });
 
 export function renderAnalysis({ state, rows, hero }) {
+  if (state.analyticsStudio?.enabled && state.analyticsStudio.page === 'recommendation')
+    return recommendationWorkspace(state, hero);
   if (state.analyticsStudio?.enabled && state.analyticsStudio.page === 'discovery')
     return discoveryHome(state, hero);
   if (state.analyticsStudio?.enabled && state.analyticsStudio.page === 'exploration')

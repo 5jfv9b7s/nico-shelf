@@ -29,7 +29,7 @@ Analytics Studioの共通基盤を追加しました。「統計分析」→「�
 - 既存11モードの計算・初期値・CSVを維持し、16ケースの基準結果で互換性を検証します。
 - 手法・数値変数・依存関係・結果の共通形式を追加。新ホームの実行は、実行ID・世代・入力ハッシュを検証するWorkerを使います。
 - 設定・結果ヘッダー・表・曲一覧を共通部品へ整理し、分析画面を必要時に読み込みます。
-- データセット保存、履歴、モデル比較、パイプライン、推薦は後続版です。[実装範囲とAPI](docs/ANALYTICS_STUDIO.md)、[再構築仕様書](docs/ANALYTICS_STUDIO_SPEC.md)を参照してください。
+- v0.35.0までにデータセット・履歴・モデル比較・パイプライン・探索/発見・手元の未登録候補の比較を追加しました。[候補と明示フィードバック](docs/RECOMMENDATIONS.md)を参照してください。[実装範囲とAPI](docs/ANALYTICS_STUDIO.md)、[再構築仕様書](docs/ANALYTICS_STUDIO_SPEC.md)を参照してください。
 
 **v0.27.1からの更新**：更新用ZIPを同じパスで上書きし、`npm ci` → `npm run build` → Cloudflareを再デプロイします。SQL・環境変数・Renderの変更はありません。[更新手順](UPDATE_v0.28.0.md)と[検証記録](docs/VALIDATION_v0.28.0.md)を同梱します。
 
