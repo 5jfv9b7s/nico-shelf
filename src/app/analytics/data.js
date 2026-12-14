@@ -4,80 +4,13 @@ import { METHOD_CATALOG } from './methods/catalog.js';
 import { SCATTER_METRICS, metricValue } from '../scatter.js';
 import { scatterExclusionReason } from '../scatter-availability.js';
 import { observedVoices } from './observations.js';
-import { DEFAULT_RULE_FIELDS } from './rule-data.js';
 
 export const ANALYSIS_METHODS = Object.freeze(
   Object.fromEntries(METHOD_CATALOG.map((m) => [m.legacyId, m.label])),
 );
-export const DEFAULT_FEATURES = ['views', 'comments', 'mylists'];
+export { analysisDefaults, DEFAULT_FEATURES } from './core/defaults.js';
 export const COUNT_METRICS = new Set(['views', 'comments', 'mylists', 'likes']);
 export { SCATTER_METRICS as METRICS };
-
-export function analysisDefaults() {
-  return {
-    method: 'correlation',
-    playlist: '', // Legacy analysis callers. UI uses playlists.
-    playlists: [],
-    voice: '',
-    features: [...DEFAULT_FEATURES],
-    x: 'views',
-    y: 'mylists',
-    logCounts: true,
-    correlation: 'spearman',
-    clusterMethod: 'kmeans',
-    k: 4,
-    gmmCovariance: 'diag',
-    gmmRegularization: 0.0001,
-    gmmIterations: 200,
-    gmmStarts: 3,
-    gmmCompare: false,
-    factorCount: 1,
-    factorRotation: 'varimax',
-    factorIterations: 500,
-    support: 0.02,
-    confidence: 0.5,
-    ruleExtras: false,
-    ruleSort: 'count',
-    ruleMode: 'simple',
-    ruleFields: [...DEFAULT_RULE_FIELDS],
-    ruleMaxSize: 3,
-    ruleMinCount: 3,
-    ruleMinLift: 1.01,
-    ruleLimit: 50,
-    ruleConsequentField: '',
-    ruleConsequentItem: '',
-    ruleViewBins: '10000,100000,1000000',
-    ruleYearBins: '2010,2020,2023,2027',
-    ruleDurationBins: '120,180,240,300',
-    ruleBinsOpen: false,
-    treeTarget: 'playlist',
-    treePlaylist: '',
-    treeThreshold: 10000,
-    treeCategories: ['voice', 'genre', 'mood'],
-    treeDepth: 3,
-    treeMinLeaf: 5,
-    treeAlpha: 0.005,
-    treeCriterion: 'gini',
-    treeFolds: 5,
-    treeExpansion: {},
-    logisticLambda: 0.01,
-    logisticCutoff: 0.5,
-    logisticIterations: 300,
-    svmKernel: 'linear',
-    svmC: 1,
-    svmGamma: 'auto',
-    svmIterations: 30000,
-    forestTrees: 30,
-    forestDepth: 5,
-    forestMinLeaf: 3,
-    forestFeatures: 'sqrt',
-    forestImportance: true,
-    busy: false,
-    result: null,
-    error: '',
-    selection: null,
-  };
-}
 
 /** Unique videos, never playlist occurrences; missing availability is not deletion. */
 export function eligibleRows(rows, options = {}) {

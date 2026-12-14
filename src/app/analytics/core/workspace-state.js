@@ -1,7 +1,7 @@
 import { recommendationDefaults } from '../discovery/recommendation-state.js';
 import { historyDefaults } from '../history/state.js';
-import { comparisonDefaults } from '../comparison/config.js';
-import { pipelineDefaults } from '../pipeline/config.js';
+import { comparisonDefaults } from '../comparison/state.js';
+import { pipelineDefaults } from '../pipeline/state.js';
 export const studioDefaults = () => ({
   enabled: false,
   page: 'home',

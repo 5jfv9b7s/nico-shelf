@@ -27,6 +27,8 @@ jobs:
         run: npm test
       - run: npm run check:imports
       - run: npm run build
+      - name: Initial JavaScript budget and lazy boundaries
+        run: npm run check:bundle -- --output _release/bundle-report.json
       - name: Install isolated Playwright package
         run: npm install --prefix "${{ runner.temp }}/nico-browser" --ignore-scripts --no-audit --no-fund playwright@1.56.1
       - name: Install Japanese fonts for realistic layout and screenshots
@@ -44,12 +46,12 @@ jobs:
       - name: Source ZIPs
         if: always() && steps.browser.outcome == 'success'
         env:
-          NICO_STUDIO_BASE: 0568e5d80d145f1ad1febdee54f72b0be761609d
+          NICO_STUDIO_BASE: 0bdb68bab013f1fae831ba5aba83a4282f1bb411
         run: python3 scripts/package-studio-release.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: nico-shelf-v0.35.0-candidates
+          name: nico-shelf-v0.36.0-stability
           path: |
             browser-report/
             _release/

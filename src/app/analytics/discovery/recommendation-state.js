@@ -21,6 +21,10 @@ export const recommendationDefaults = () => ({
   error: '',
   notice: '',
   page: 0,
+  resultPage: 0,
+  sections: {},
+  draftText: '',
+  draftSource: '利用者が確認した候補',
   stored: false,
   dirty: false,
 });

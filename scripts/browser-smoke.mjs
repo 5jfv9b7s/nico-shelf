@@ -64,6 +64,44 @@ try {
     const page = await context.newPage(),
       errors = [];
     page.on('pageerror', (error) => errors.push(String(error)));
+    let releaseController,
+      controllerRequested = false;
+    const controllerGate = new Promise((resolve) => {
+      releaseController = resolve;
+    });
+    await page.route('**/analysis-controller-*.js', async (route) => {
+      controllerRequested = true;
+      await controllerGate;
+      await route.continue();
+    });
+    await page.goto(base + '/tests/browser/analytics.html?cold=1');
+    assert.equal(
+      await page.evaluate(() => window.nicoBrowserCheck.state.analysisControllerLoadState),
+      'idle',
+    );
+    assert.equal(controllerRequested, false);
+    await layout('lazy:dashboard');
+    if (!(await page.locator('[data-view="analysis"]:visible').count()))
+      await page.locator('[data-view="scatter"]:visible').first().click();
+    await page.locator('[data-view="analysis"]:visible').first().click();
+    await page.waitForFunction(
+      () => window.nicoBrowserCheck.state.analysisControllerLoadState === 'loading',
+    );
+    assert.equal(await page.locator('[data-analysis-method]').count(), 0);
+    releaseController();
+    await page.waitForSelector('[data-analysis-method="forest"]');
+    assert.equal(controllerRequested, true);
+    assert.equal(
+      await page.evaluate(() => window.nicoBrowserCheck.state.analysisControllerLoadState),
+      'ready',
+    );
+    report.checks.push({
+      viewport: name,
+      check:
+        'Cold dashboard avoids analysis controller; pending module gates controls until handlers exist',
+      passed: true,
+    });
+    await page.unroute('**/analysis-controller-*.js');
     await page.goto(base + '/tests/browser/analytics.html');
     await page.waitForSelector('[data-analysis-method="forest"]');
     async function layout(label) {

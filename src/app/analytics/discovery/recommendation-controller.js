@@ -11,7 +11,7 @@ import { createRecommendationStore } from './recommendation-store.js';
 export function createRecommendationController({
   root,
   state,
-  render,
+  render: renderParent,
   getLibrary,
   createWorker = () =>
     new Worker(new URL('./recommendation-worker.js', import.meta.url), { type: 'module' }),
@@ -28,7 +28,28 @@ export function createRecommendationController({
     revision = 0;
   const current = () => !closed && state.user?.id === owner;
   const store = createRecommendationStore(owner, { ...storeOptions, stillOwner: current });
+  function captureUi() {
+    if (!current() || state.analyticsStudio.page !== 'recommendation') return;
+    s().sections ||= {};
+    for (const el of root.querySelectorAll?.('[data-rec-section]') || [])
+      s().sections[el.dataset.recSection] = el.open;
+    const text = root.querySelector('[data-rec-text]'),
+      source = root.querySelector('[data-rec-source]');
+    if (text) s().draftText = text.value;
+    if (source) s().draftSource = source.value;
+  }
+  function render(capture = true) {
+    if (capture) captureUi();
+    renderParent();
+  }
+  function toggle(el) {
+    if (current() && root.contains?.(el) !== false) {
+      s().sections ||= {};
+      s().sections[el.dataset.recSection] = el.open;
+    }
+  }
   function cancel() {
+    captureUi();
     generation++;
     clearTimeout(timer);
     worker?.terminate();
@@ -123,6 +144,7 @@ export function createRecommendationController({
               result: null,
               stale: false,
               page: 0,
+              resultPage: 0,
               dirty: true,
               notice: '候補を読み込みました。ライブラリへの登録は行っていません。',
             });
@@ -139,6 +161,7 @@ export function createRecommendationController({
             s().result = p;
             s().stale = false;
             s().page = 0;
+            s().resultPage = 0;
           }
           render();
         } catch (e) {
@@ -254,6 +277,18 @@ export function createRecommendationController({
         'nico-shelf-recommendations.csv',
         'text/csv;charset=utf-8',
       );
+    if (action === 'resultPrevious' || action === 'resultNext') {
+      s().resultPage = Math.max(
+        0,
+        Math.min(
+          Math.max(0, Math.ceil((s().result?.records.length || 0) / 10) - 1),
+          (s().resultPage || 0) + (action === 'resultNext' ? 1 : -1),
+        ),
+      );
+      render();
+      root.querySelector('[data-rec-results]')?.scrollIntoView({ block: 'start' });
+      return;
+    }
     if (action === 'previous' || action === 'next') {
       s().page = Math.max(
         0,
@@ -298,7 +333,7 @@ export function createRecommendationController({
         dirty: true,
         notice: 'メモリ内の候補・記録を消しました。保存済みデータは「端末保存を削除」で消せます。',
       });
-      render();
+      render(false);
     }
   }
   function change(input) {
@@ -352,6 +387,8 @@ export function createRecommendationController({
     open,
     handle,
     change,
+    captureUi,
+    toggle,
     importFile,
     cancel,
     invalidate,

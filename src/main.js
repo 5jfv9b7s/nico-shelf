@@ -37,7 +37,7 @@ import {
 import { checkPublicSourceStatus } from './app/public-source-status.js';
 import { createNavigationScrollHandler, createBackToTopController } from './app/scroll.js';
 import { createAuthenticatedPublicFetch } from './app/public-fetch.js';
-import { createAnalysisController } from './app/analysis-controller.js';
+import { createLazyAnalysisController } from './app/analysis-loader.js';
 
 /**
  * Controller: connects UI events to Supabase and NicoNico bridge operations.
@@ -45,7 +45,7 @@ import { createAnalysisController } from './app/analysis-controller.js';
  */
 const root = document.querySelector('#app');
 const state = createInitialState();
-const analysisController = createAnalysisController({ root, state, render: rerenderContent });
+const analysisController = createLazyAnalysisController({ root, state, render: rerenderContent });
 const nicoBridge = new NicoTabBridge();
 const renderDialog = createDialogRenderer({ state, nicoBridge });
 const { shell, content, loginScreen, missingConfig } = createViewRenderer({

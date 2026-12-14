@@ -5349,3 +5349,10 @@ button.scatter-legend-entry:focus-visible {
 .recommendation-workspace button {
   min-height: 44px;
 }
+
+.recommendation-grid select {
+  max-width: none;
+}
+.recommendation-details + .recommendation-actions {
+  margin-top: 12px;
+}
