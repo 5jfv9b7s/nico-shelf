@@ -59,6 +59,12 @@ export async function checkRecommendations({ page, name, output, report, layout 
   assert.ok(s.result.records.length);
   assert.ok(s.result.records.every((r) => !['sm1', 'sm9004', 'sm9005', 'sm9006'].includes(r.id)));
   assert.equal(await page.locator('.recommendation-workspace img').count(), 0);
+  assert.equal(await page.locator('[data-rec-results] tbody tr').count(), 10);
+  await page.locator('[data-rec-action="resultNext"]').click();
+  assert.equal((await state()).resultPage, 1);
+  assert.equal(await page.locator('[data-rec-results] tbody tr').count(), 10);
+  await layout('recommendation:second-page');
+  await page.locator('[data-rec-action="resultPrevious"]').click();
   await layout('recommendation:results');
   await page.screenshot({ path: resolve(output, name + '-recommendation.png'), fullPage: true });
   const download = page.waitForEvent('download');
@@ -82,9 +88,12 @@ export async function checkRecommendations({ page, name, output, report, layout 
   await page.locator('[data-rec-action="run"]').click();
   await idle();
   assert.equal((await state()).result.config.diversity, 0.8);
+  assert.equal(await page.locator('[data-rec-section="records"]').getAttribute('open'), null);
+  await page.locator('[data-rec-section="records"] > summary').click();
   await page.locator('[data-rec-action="next"]').click();
   assert.match(await page.locator('[data-rec-list]').innerText(), /2 \/ 2/);
   await page.locator('[data-rec-action="previous"]').click();
+  assert.equal(await page.locator('[data-rec-section="records"]').getAttribute('open'), '');
   await page.locator('[data-rec-action="save"]').click();
   await idle();
   assert.equal((await state()).stored, true);
@@ -173,18 +182,28 @@ export async function checkRecommendations({ page, name, output, report, layout 
   );
   await idle();
   await layout('recommendation:record-and-storage');
-  const hidden = await page.locator('[data-rec-text]').count();
-  assert.equal(hidden, 1);
-  await page.locator('.recommendation-workspace details').last().locator('summary').focus();
+  const inputDetails = page.locator('[data-rec-section="input"]');
+  await inputDetails.locator('summary').focus();
   await page.keyboard.press('Enter');
+  await page.locator('[data-rec-text]').fill('draft text retained after configuration redraw');
+  await page.locator('[data-rec-config="limit"]').fill('19');
+  await page.locator('[data-rec-config="limit"]').dispatchEvent('change');
+  assert.equal(await inputDetails.getAttribute('open'), '');
   assert.equal(
-    await page.locator('.recommendation-workspace details').last().getAttribute('open'),
-    '',
+    await page.locator('[data-rec-text]').inputValue(),
+    'draft text retained after configuration redraw',
   );
+  await page.locator('[data-rec-section="records"] > summary').focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('[data-rec-section="records"]').getAttribute('open'), '');
+  await layout('recommendation:expanded');
+  await page.locator('[data-rec-action="clear"]').click();
+  assert.equal((await state()).draftText, '');
+  assert.equal((await state()).pool, null);
   report.checks.push({
     viewport: name,
     check:
-      'Unregistered candidate imports, explanations/MMR, explicit feedback, JSON/CSV, IndexedDB reload/deletion and two-owner isolation, stale input, invalid condition, cancellation and keyboard disclosure',
+      'Unregistered candidate imports, explanations/MMR, explicit feedback, JSON/CSV, IndexedDB reload/deletion and two-owner isolation, stale input, invalid condition, cancellation, 10-row result pagination, preserved draft/disclosures and keyboard operation',
     passed: true,
   });
 }

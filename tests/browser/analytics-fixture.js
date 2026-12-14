@@ -1,7 +1,7 @@
 import { createHistoryStore } from '../../src/app/analytics/history/store.js';
 import { createInitialState } from '../../src/app/state.js';
 import { createViewRenderer } from '../../src/ui/views.js';
-import { createAnalysisController } from '../../src/app/analysis-controller.js';
+import { createLazyAnalysisController } from '../../src/app/analysis-loader.js';
 
 const state = createInitialState();
 state.user = {
@@ -9,7 +9,7 @@ state.user = {
   email: 'fixture@example.invalid',
   user_metadata: { name: '画面確認用' },
 };
-state.view = 'analysis';
+state.view = new URLSearchParams(location.search).has('cold') ? 'dashboard' : 'analysis';
 state.library = {
   playlists: [
     { id: 'later', name: '任意のリスト10' },
@@ -45,6 +45,7 @@ const root = document.querySelector('#app');
 const trace = [];
 const view = createViewRenderer({ state, renderDialog: () => '', onAnalysisReady: render });
 function render() {
+  controller.synchronize();
   trace.push({
     event: 'render',
     method: state.analysis.method,
@@ -71,7 +72,7 @@ root.addEventListener(
 );
 const historyStoreOptions = {};
 const workerStarts = [];
-const controller = createAnalysisController({
+const controller = createLazyAnalysisController({
   root,
   state,
   render,

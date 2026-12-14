@@ -692,6 +692,8 @@ export function createAnalysisController({
   root.addEventListener(
     'toggle',
     (event) => {
+      if (state.user && event.target.dataset?.recSection)
+        withRecommendations((c) => c.toggle(event.target));
       if (state.user && event.target.id === 'analysis-rule-bins') {
         state.analysis.ruleBinsOpen = event.target.open;
       }

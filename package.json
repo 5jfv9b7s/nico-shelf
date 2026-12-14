@@ -1,6 +1,6 @@
 {
   "name": "nico-shelf-web",
-  "version": "0.35.0",
+  "version": "0.36.0",
   "private": true,
   "type": "module",
   "description": "NICO SHELF — private, multi-user NicoNico playlist library",
@@ -17,7 +17,8 @@
     "verify:production": "node scripts/verify-production.mjs",
     "verify:production:cleanup": "node scripts/verify-production.mjs --cleanup",
     "check:release": "node scripts/check-release.mjs",
-    "gateway:probe:metadata": "node scripts/probe-video-metadata.mjs"
+    "gateway:probe:metadata": "node scripts/probe-video-metadata.mjs",
+    "check:bundle": "node scripts/inspect-bundle.mjs --check"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.83.0",

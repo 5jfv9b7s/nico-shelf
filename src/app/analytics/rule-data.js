@@ -1,27 +1,8 @@
 import { observedVoices, observedCreators, observedGenres, observedMoods } from './observations.js';
 import { array } from '../../lib.js';
 
-export const RULE_FIELDS = Object.freeze({
-  voice: '歌唱者',
-  genre: 'ジャンル',
-  mood: '雰囲気',
-  creator: '作り手・投稿者',
-  tag: 'タグ',
-  views: '再生数',
-  published: '投稿時期',
-  duration: '動画時間',
-  playlist: '所属マイリスト',
-});
-export const DEFAULT_RULE_FIELDS = [
-  'voice',
-  'genre',
-  'mood',
-  'views',
-  'published',
-  'duration',
-  'playlist',
-];
-export const RULE_ITEM_LIMIT = 80;
+import { RULE_FIELDS, DEFAULT_RULE_FIELDS, RULE_ITEM_LIMIT } from './rule-settings.js';
+export { RULE_FIELDS, DEFAULT_RULE_FIELDS, RULE_ITEM_LIMIT } from './rule-settings.js';
 const clean = (x) => (typeof x === 'string' ? x.normalize('NFKC').trim() : '');
 const numeric = (x) =>
   x === null || x === undefined || (typeof x === 'string' && !x.trim()) || typeof x === 'boolean'

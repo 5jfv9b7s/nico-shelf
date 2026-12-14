@@ -1,0 +1,182 @@
+{
+  "analysis": {
+    "method": "correlation",
+    "playlist": "",
+    "playlists": [],
+    "voice": "",
+    "features": ["views", "comments", "mylists"],
+    "x": "views",
+    "y": "mylists",
+    "logCounts": true,
+    "correlation": "spearman",
+    "clusterMethod": "kmeans",
+    "k": 4,
+    "gmmCovariance": "diag",
+    "gmmRegularization": 0.0001,
+    "gmmIterations": 200,
+    "gmmStarts": 3,
+    "gmmCompare": false,
+    "factorCount": 1,
+    "factorRotation": "varimax",
+    "factorIterations": 500,
+    "support": 0.02,
+    "confidence": 0.5,
+    "ruleExtras": false,
+    "ruleSort": "count",
+    "ruleMode": "simple",
+    "ruleFields": ["voice", "genre", "mood", "views", "published", "duration", "playlist"],
+    "ruleMaxSize": 3,
+    "ruleMinCount": 3,
+    "ruleMinLift": 1.01,
+    "ruleLimit": 50,
+    "ruleConsequentField": "",
+    "ruleConsequentItem": "",
+    "ruleViewBins": "10000,100000,1000000",
+    "ruleYearBins": "2010,2020,2023,2027",
+    "ruleDurationBins": "120,180,240,300",
+    "ruleBinsOpen": false,
+    "treeTarget": "playlist",
+    "treePlaylist": "",
+    "treeThreshold": 10000,
+    "treeCategories": ["voice", "genre", "mood"],
+    "treeDepth": 3,
+    "treeMinLeaf": 5,
+    "treeAlpha": 0.005,
+    "treeCriterion": "gini",
+    "treeFolds": 5,
+    "treeExpansion": {},
+    "logisticLambda": 0.01,
+    "logisticCutoff": 0.5,
+    "logisticIterations": 300,
+    "svmKernel": "linear",
+    "svmC": 1,
+    "svmGamma": "auto",
+    "svmIterations": 30000,
+    "forestTrees": 30,
+    "forestDepth": 5,
+    "forestMinLeaf": 3,
+    "forestFeatures": "sqrt",
+    "forestImportance": true,
+    "busy": false,
+    "result": null,
+    "error": "",
+    "selection": null
+  },
+  "studio": {
+    "enabled": false,
+    "page": "home",
+    "envelope": null,
+    "job": null,
+    "dataset": null,
+    "preview": null,
+    "previewPage": 0,
+    "previewError": "",
+    "history": {
+      "loading": false,
+      "busy": false,
+      "available": true,
+      "prefs": {
+        "enabled": false,
+        "autosave": false,
+        "includeData": true,
+        "retentionDays": 30
+      },
+      "items": [],
+      "definitions": [],
+      "usage": {
+        "bytes": 0,
+        "runs": 0,
+        "snapshots": 0,
+        "definitions": 0
+      },
+      "error": "",
+      "notice": "",
+      "selected": null,
+      "imported": null,
+      "savedExecution": null
+    },
+    "replaySource": null,
+    "comparison": {
+      "config": {
+        "schemaVersion": 1,
+        "models": ["logistic", "tree", "svm-linear", "svm-rbf", "forest"],
+        "evaluation": "cv",
+        "folds": 5,
+        "holdout": 0.2,
+        "timePlaylist": "",
+        "thresholds": {
+          "logistic": {
+            "value": 0.5,
+            "tie": "positive"
+          },
+          "tree": {
+            "value": 0.5,
+            "tie": "negative"
+          },
+          "svm-linear": {
+            "value": 0,
+            "tie": "positive"
+          },
+          "svm-rbf": {
+            "value": 0,
+            "tie": "positive"
+          },
+          "forest": {
+            "value": 0.5,
+            "tie": "negative"
+          }
+        }
+      },
+      "result": null,
+      "busy": false,
+      "error": "",
+      "progress": null,
+      "filter": "all",
+      "page": 0
+    },
+    "pipeline": {
+      "definition": {
+        "schemaVersion": 1,
+        "mode": "exploration",
+        "seed": 517,
+        "nodes": [
+          {
+            "id": "source",
+            "kind": "source",
+            "parent": null,
+            "params": {}
+          }
+        ]
+      },
+      "checkpoint": null,
+      "envelope": null,
+      "state": "idle",
+      "busy": false,
+      "error": "",
+      "notice": "",
+      "currentNode": null,
+      "selected": "source",
+      "inputOverride": null,
+      "stale": false
+    },
+    "recommendation": {
+      "pool": null,
+      "feedback": [],
+      "config": {
+        "playlistId": "",
+        "fields": ["voice", "tag", "producer"],
+        "diversity": 0.35,
+        "limit": 20,
+        "useLikes": false
+      },
+      "result": null,
+      "stale": false,
+      "busy": false,
+      "error": "",
+      "notice": "",
+      "page": 0,
+      "stored": false,
+      "dirty": false
+    }
+  }
+}
