@@ -184,7 +184,7 @@ export async function checkComparison({ page, name, output, report, layout }) {
   report.checks.push({
     viewport: name,
     check:
-      'Shared five-model evaluation, accessible ROC/PR, threshold-only rescoring without worker, prediction filters, CSV/JSON, account-bound history/replay, holdout, missing time, cancellation and library replacement',
+      'Shared five-model evaluation, accessible ROC/PR, threshold-only rescoring without worker, recoverable invalid threshold input, prediction filters, CSV/JSON, account-bound history/replay, holdout, missing time, cancellation and library replacement',
     passed: true,
   });
 }

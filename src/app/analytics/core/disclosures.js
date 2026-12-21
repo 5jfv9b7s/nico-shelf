@@ -15,7 +15,7 @@ export function createWorkspaceDisclosures({ root, state }) {
   function toggle(el) {
     if (!state.user || !sameContext() || !root.contains?.(el)) return;
     const key = el.dataset?.workspaceSection;
-    if (typeof key !== 'string' || !/^(comparison|pipeline)\.[a-zA-Z0-9.-]+$/.test(key)) return;
+    if (typeof key !== 'string' || !/^(comparison|pipeline)\.[a-zA-Z0-9_.-]+$/.test(key)) return;
     (state.analyticsStudio.disclosures ||= {})[key] = !!el.open;
   }
   return { capture, toggle };

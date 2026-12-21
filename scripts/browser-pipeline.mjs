@@ -164,7 +164,7 @@ export async function checkPipeline({ page, name, output, report, layout }) {
   report.checks.push({
     viewport: name,
     check:
-      'Typed pipeline diagram, completed-unit step/pause/resume, checkpoint and definition imports, stale guard, CSV, history/frozen-input replay, fold-local PCA, handoff, cancellation and library replacement',
+      'Typed pipeline diagram, single-step inspector/graph selection and optional record table, completed-unit step/pause/resume, checkpoint and definition imports, stale guard, CSV, history/frozen-input replay, fold-local PCA, handoff, cancellation and library replacement',
     passed: true,
   });
 }

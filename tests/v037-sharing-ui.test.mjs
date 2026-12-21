@@ -48,7 +48,11 @@ test('disclosures retain native changes before queued toggle, and never cross de
   state.library = { ...state.library };
   ui.capture();
   assert.equal(state.analyticsStudio.disclosures, undefined);
+  el.dataset.workspaceSection = 'pipeline.add.custom_node';
+  ui.toggle(el);
+  assert.equal(state.analyticsStudio.disclosures['pipeline.add.custom_node'], true);
   state.user = null;
+  delete state.analyticsStudio.disclosures;
   ui.toggle(el);
   assert.equal(state.analyticsStudio.disclosures, undefined);
 });
