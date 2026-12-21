@@ -78,3 +78,14 @@ export function renderSocialMetadata(html, value) {
     html.slice(html.indexOf(end) + end.length)
   );
 }
+
+export function validateSocialImage(image) {
+  if (
+    image.length < 64 ||
+    image.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a' ||
+    image.readUInt32BE(16) !== 1200 ||
+    image.readUInt32BE(20) !== 630 ||
+    image.length >= 1000000
+  )
+    throw Error('Expected a 1200x630 PNG sharing image smaller than 1MB');
+}

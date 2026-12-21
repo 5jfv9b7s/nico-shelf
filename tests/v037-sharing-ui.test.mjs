@@ -16,6 +16,7 @@ import {
   SOCIAL_IMAGE_PATH,
   siteUrl,
   socialMetadata,
+  validateSocialImage,
   renderSocialMetadata,
 } from '../scripts/social-meta.mjs';
 
@@ -68,6 +69,7 @@ test('display preferences are absent from calculated packages; equal threshold/t
   state.analyticsStudio.disclosures = { 'comparison.thresholds': true };
   let renders = 0,
     starts = 0;
+  const originalScores = c.result.models[0].predictions.map((p) => p.score);
   const controller = createComparisonController({
     root: {},
     state,
@@ -95,7 +97,7 @@ test('display preferences are absent from calculated packages; equal threshold/t
     rescored.artifacts
       .find((a) => a.type === 'legacy-result')
       .data.models[0].predictions.map((p) => p.score),
-    c.result.models[0].predictions.map((p) => p.score),
+    originalScores,
   );
 });
 test('pipeline selects one inspector, preserves all graph nodes, permits unfinished-node editing without starting work', () => {
@@ -156,4 +158,13 @@ test('canonical origin can change at build time, rejects private-route/query/cre
     assert.throws(() => siteUrl(value));
   assert.throws(() => renderSocialMetadata('<head></head>'));
   assert.throws(() => renderSocialMetadata(html + '<!-- social-preview:end -->'));
+});
+
+test('the committed public card is a 1200x630 PNG, and missing/corrupted dimensions cannot silently pass a production build', () => {
+  const image = readFileSync(new URL('../public/og/nico-shelf-v1.png', import.meta.url));
+  validateSocialImage(image);
+  assert.throws(() => validateSocialImage(Buffer.from('<svg/>')));
+  const bad = Buffer.from(image);
+  bad.writeUInt32BE(512, 16);
+  assert.throws(() => validateSocialImage(bad));
 });

@@ -342,7 +342,9 @@ export function createPipelineController({
       if (!p().definition.nodes.some((n) => n.id === button.dataset.node)) return;
       p().selected = button.dataset.node;
       p().inspection = null;
-      return render();
+      render();
+      root.querySelector?.('#pipeline-inspector-heading')?.focus?.({ preventScroll: true });
+      return;
     }
     invalidate();
     state.analyticsStudio.envelope = null;

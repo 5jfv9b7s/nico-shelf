@@ -40,6 +40,7 @@ jobs:
           NICO_SOCIAL_OUTPUT: _release/nico-shelf-v1.png
         run: |
           node scripts/render-social-card.mjs
+          mkdir -p public/og
           if [ ! -f public/og/nico-shelf-v1.png ]; then
             cp _release/nico-shelf-v1.png public/og/nico-shelf-v1.png
           fi

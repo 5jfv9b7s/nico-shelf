@@ -29,6 +29,17 @@ try {
         return tags[0][1];
       };
       assert.equal(tag('property', 'og:title'), SITE_TITLE);
+      assert.equal(tag('property', 'og:type'), 'website');
+      assert.equal(tag('property', 'og:site_name'), 'NICO SHELF');
+      assert.equal(tag('property', 'og:locale'), 'ja_JP');
+      assert.equal(tag('property', 'og:image:type'), 'image/png');
+      assert.equal(tag('property', 'og:image:width'), '1200');
+      assert.equal(tag('property', 'og:image:height'), '630');
+      assert.ok(tag('property', 'og:description').length > 0);
+      assert.ok(tag('property', 'og:image:alt').length > 0);
+      assert.equal(tag('name', 'twitter:title'), SITE_TITLE);
+      assert.ok(tag('name', 'twitter:description').length > 0);
+      assert.ok(tag('name', 'twitter:image:alt').length > 0);
       assert.equal(tag('property', 'og:url'), expected);
       assert.equal(tag('property', 'og:image'), new URL(SOCIAL_IMAGE_PATH, expected).href);
       assert.equal(tag('name', 'twitter:card'), 'summary_large_image');
