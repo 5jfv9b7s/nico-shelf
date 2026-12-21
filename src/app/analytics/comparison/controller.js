@@ -13,6 +13,13 @@ export function createComparisonController({
   let worker = null,
     generation = 0;
   const c = () => state.analyticsStudio.comparison;
+  const thresholdInputs = new WeakMap();
+  function clearThresholdError() {
+    if (c().error) {
+      c().error = '';
+      render();
+    }
+  }
   function cancel() {
     generation++;
     worker?.terminate();
@@ -126,15 +133,18 @@ export function createComparisonController({
     if (input.dataset.comparisonThreshold || input.dataset.comparisonTie) {
       const id = input.dataset.comparisonThreshold || input.dataset.comparisonTie;
       if (!c().result || !Object.hasOwn(COMPARISON_MODELS, id)) return;
+      // Replacing a focused invalid input can emit its change event again before removal.
+      if (thresholdInputs.get(input) === input.value) return;
+      thresholdInputs.set(input, input.value);
       try {
         const config = structuredClone(c().result.options.comparison),
           t = config.thresholds[id];
         if (input.dataset.comparisonTie) {
-          if (t.tie === input.value) return;
+          if (t.tie === input.value) return clearThresholdError();
           t.tie = input.value;
         } else {
           const value = input.value.trim() === '' ? NaN : Number(input.value);
-          if (Object.is(t.value, value)) return;
+          if (Object.is(t.value, value)) return clearThresholdError();
           t.value = value;
         }
         validateComparisonConfig(config);

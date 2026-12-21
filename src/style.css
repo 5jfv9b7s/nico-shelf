@@ -5399,3 +5399,9 @@ button.scatter-legend-entry:focus-visible {
   outline: 2px solid #75dfd0;
   outline-offset: 6px;
 }
+
+.pipeline-node-list fieldset {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}

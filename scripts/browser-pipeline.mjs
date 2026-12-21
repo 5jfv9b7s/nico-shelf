@@ -57,6 +57,11 @@ export async function checkPipeline({ page, name, output, report, layout }) {
   await layout('pipeline:results');
   if (['desktop', 'mobile'].includes(name))
     await page.screenshot({ path: resolve(output, name + '-pipeline.png'), fullPage: true });
+  const rows = page.locator('[data-workspace-section="pipeline.rows.step-2"]');
+  assert.equal(await rows.evaluate((el) => el.open), false);
+  await rows.locator('summary').click();
+  await layout('pipeline:records');
+  await rows.locator('summary').click();
   const csvPromise = page.waitForEvent('download');
   await page.locator('[data-pipeline-action="csv"]').click();
   const csvPath = resolve(output, name + '-pipeline.csv');

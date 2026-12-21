@@ -74,6 +74,19 @@ export async function checkComparison({ page, name, output, report, layout }) {
       .evaluate((el) => el.open),
     true,
   );
+  await page.locator('[data-comparison-threshold="logistic"]').fill('');
+  await page.locator('[data-comparison-threshold="logistic"]').press('Tab');
+  assert.ok(await page.locator('.comparison-settings [role="alert"]').count());
+  const invalidRun = await page.evaluate(
+    () => window.nicoBrowserCheck.state.analyticsStudio.envelope.runId,
+  );
+  await page.locator('[data-comparison-threshold="logistic"]').fill('1');
+  await page.locator('[data-comparison-threshold="logistic"]').press('Tab');
+  assert.equal(await page.locator('.comparison-settings [role="alert"]').count(), 0);
+  assert.equal(
+    await page.evaluate(() => window.nicoBrowserCheck.state.analyticsStudio.envelope.runId),
+    invalidRun,
+  );
   await page.locator('[data-workspace-section="comparison.predictions"] > summary').click();
   await page.locator('[data-comparison-field="filter"]').selectOption('disagree');
   assert.equal(

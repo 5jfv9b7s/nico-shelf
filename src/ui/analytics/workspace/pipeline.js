@@ -323,46 +323,62 @@ function output(state) {
     html += discoveryOutput(a, titles, p.stale || p.busy);
   else if (EXPLORATION_METHODS.some((m) => m.id === a.kind))
     html += explorationOutput(a, titles, p.stale || p.busy);
-  else if (data.values)
-    html += table(
-      ['動画', ...data.keys],
-      data.ids
-        .slice(0, 20)
-        .map((id, i) => [
-          esc(titles.get(id) || id),
-          ...data.values[i].map((v) => esc(Number(v.toPrecision(6)))),
-        ]),
-      '数値成果物の先頭20曲。表は横にスクロールできます',
+  else {
+    html += sectionStart(
+      state,
+      'pipeline.rows.' + a.nodeId,
+      '曲ごとの値を見る（先頭20曲・全件CSVあり）',
     );
-  else if (data.records?.length) {
-    const keys = Object.keys(data.records[0])
-      .filter((k) => k !== 'id')
-      .slice(0, 6);
-    html += table(
-      ['動画', ...keys],
-      data.records
-        .slice(0, 20)
-        .map((row) => [
-          esc(titles.get(row.id) || row.id),
-          ...keys.map((k) => esc(typeof row[k] === 'object' ? JSON.stringify(row[k]) : row[k])),
-        ]),
-      '成果物の先頭20曲',
-    );
-  } else
-    html +=
-      '<p>' +
-      data.ids
-        .slice(0, 20)
-        .map(
-          (id) =>
-            '<a href="https://www.nicovideo.jp/watch/' +
-            esc(id) +
-            '" target="_blank" rel="noopener noreferrer">' +
-            esc(titles.get(id) || id) +
-            '</a>',
-        )
-        .join(' / ') +
-      '</p>';
+    if (data.values)
+      html += table(
+        ['動画', ...data.keys],
+        data.ids
+          .slice(0, 20)
+          .map((id, i) => [
+            esc(titles.get(id) || id),
+            ...data.values[i].map((v) => esc(Number(v.toPrecision(6)))),
+          ]),
+        '数値成果物の先頭20曲。表は横にスクロールできます',
+      );
+    else if (data.records?.length) {
+      const keys = Object.keys(data.records[0])
+        .filter((k) => k !== 'id')
+        .slice(0, 6);
+      html += table(
+        ['動画', ...keys],
+        data.records
+          .slice(0, 20)
+          .map((row) => [
+            esc(titles.get(row.id) || row.id),
+            ...keys.map((k) =>
+              esc(
+                typeof row[k] === 'object'
+                  ? JSON.stringify(row[k])
+                  : typeof row[k] === 'number' && Number.isFinite(row[k])
+                    ? Number(row[k].toPrecision(6))
+                    : row[k],
+              ),
+            ),
+          ]),
+        '成果物の先頭20曲',
+      );
+    } else
+      html +=
+        '<p>' +
+        data.ids
+          .slice(0, 20)
+          .map(
+            (id) =>
+              '<a href="https://www.nicovideo.jp/watch/' +
+              esc(id) +
+              '" target="_blank" rel="noopener noreferrer">' +
+              esc(titles.get(id) || id) +
+              '</a>',
+          )
+          .join(' / ') +
+        '</p>';
+    html += '</details>';
+  }
   if (a.kind === 'rules')
     html +=
       '<p>抽出したルール ' +

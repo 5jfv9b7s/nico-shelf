@@ -65,7 +65,7 @@ export async function checkExploration({ page, name, output, report, layout }) {
   assert.equal((await state()).definition.nodes.at(-1).kind, 'extract');
   p = await run();
   assert.deepEqual(p.checkpoint.completed.at(-1).data.ids, selected);
-  await page.locator('[data-pipeline-action="select"][data-node="step-1"]').click();
+  await page.locator('.pipeline-step-picker button[data-node="step-1"]').click();
   await layout('exploration:network');
   await page.screenshot({
     path: resolve(output, name + '-exploration-network.png'),

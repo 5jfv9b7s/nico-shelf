@@ -391,6 +391,7 @@ export function createAnalysisController({
       state.user
     ) {
       event.preventDefault();
+      synchronize();
       pipelineController.handle(link);
       root.querySelector('#pipeline-inspector-heading')?.focus();
       root.querySelector('#pipeline-inspector')?.scrollIntoView({ block: 'start' });

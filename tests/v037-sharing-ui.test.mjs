@@ -68,12 +68,16 @@ test('display preferences are absent from calculated packages; equal threshold/t
   state.analyticsStudio.envelope = e;
   state.analyticsStudio.disclosures = { 'comparison.thresholds': true };
   let renders = 0,
-    starts = 0;
+    starts = 0,
+    reentrantInput = null;
   const originalScores = c.result.models[0].predictions.map((p) => p.score);
   const controller = createComparisonController({
     root: {},
     state,
-    render: () => renders++,
+    render: () => {
+      renders++;
+      if (reentrantInput) controller.change(reentrantInput);
+    },
     createWorker: () => starts++,
     getInput: () => {},
     onCompleted: () => {},
@@ -93,6 +97,17 @@ test('display preferences are absent from calculated packages; equal threshold/t
   assert.equal(renders, 1);
   assert.equal(state.analyticsStudio.envelope, rescored);
   assert.ok(!JSON.stringify(rescored).includes('disclosures'));
+  reentrantInput = { dataset: { comparisonThreshold: 'logistic' }, value: '' };
+  controller.change(reentrantInput);
+  assert.equal(renders, 2);
+  assert.ok(c.error);
+  assert.equal(state.analyticsStudio.envelope, rescored);
+  reentrantInput = null;
+  controller.change({ dataset: { comparisonThreshold: 'logistic' }, value: '1' });
+  assert.equal(renders, 3);
+  assert.equal(c.error, '');
+  assert.equal(state.analyticsStudio.envelope, rescored);
+
   assert.deepEqual(
     rescored.artifacts
       .find((a) => a.type === 'legacy-result')
