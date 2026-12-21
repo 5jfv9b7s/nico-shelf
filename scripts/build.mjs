@@ -1,11 +1,15 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { build, loadEnv } from 'vite';
+import { renderSocialMetadata, siteUrl } from './social-meta.mjs';
 import { publicSettings, renderPublicPage } from './public-pages.mjs';
 
 const environment = loadEnv('production', process.cwd(), 'VITE_');
 const settings = publicSettings({ ...loadEnv('production', process.cwd(), ''), ...process.env });
 const configuredUrl = process.env.VITE_SUPABASE_URL || environment.VITE_SUPABASE_URL;
+const publicSite = siteUrl(process.env.VITE_SITE_URL || environment.VITE_SITE_URL);
 await build();
+const indexPath = new URL('../dist/index.html', import.meta.url);
+await writeFile(indexPath, renderSocialMetadata(await readFile(indexPath, 'utf8'), publicSite));
 
 // Match the project's actual Auth/Data API host, including custom Supabase domains.
 if (configuredUrl) {

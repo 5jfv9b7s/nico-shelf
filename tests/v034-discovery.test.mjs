@@ -423,6 +423,7 @@ test('new UI escapes categories and exposes date inputs, metadata limits, diagra
       },
     },
   };
+  state.analyticsStudio.pipeline.selected = state.analyticsStudio.pipeline.definition.nodes[1].id;
   assert.match(
     pipelineWorkspace(state, () => ''),
     /type="date"/,

@@ -129,8 +129,14 @@ export function createComparisonController({
       try {
         const config = structuredClone(c().result.options.comparison),
           t = config.thresholds[id];
-        if (input.dataset.comparisonTie) t.tie = input.value;
-        else t.value = input.value.trim() === '' ? NaN : Number(input.value);
+        if (input.dataset.comparisonTie) {
+          if (t.tie === input.value) return;
+          t.tie = input.value;
+        } else {
+          const value = input.value.trim() === '' ? NaN : Number(input.value);
+          if (Object.is(t.value, value)) return;
+          t.value = value;
+        }
         validateComparisonConfig(config);
         const original = state.analyticsStudio.envelope,
           result = rescoreComparison(c().result, config),
@@ -159,11 +165,25 @@ export function createComparisonController({
       return render();
     }
     if (field === 'filter') {
+      if (c().filter === input.value) return;
       c().filter = input.value;
       c().page = 0;
       return render();
     }
     if (!['models', 'evaluation', 'folds', 'holdout', 'timePlaylist'].includes(field)) return;
+    if (field === 'models') {
+      if (
+        !Object.hasOwn(COMPARISON_MODELS, input.value) ||
+        c().config.models.includes(input.value) === input.checked
+      )
+        return;
+    } else if (
+      Object.is(
+        c().config[field],
+        ['folds', 'holdout'].includes(field) ? Number(input.value) : input.value,
+      )
+    )
+      return;
     reset();
     state.analysis.result = null;
     state.analyticsStudio.envelope = null;

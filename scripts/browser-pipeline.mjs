@@ -17,6 +17,21 @@ export async function checkPipeline({ page, name, output, report, layout }) {
   };
   await page.locator('[data-studio-action="pipeline"]').first().click();
   await page.locator('[data-pipeline-action="template"][data-template="pca"]').click();
+  assert.equal(await page.locator('.pipeline-node-list > li').count(), 1);
+  const graphNodes = await page.locator('.pipeline-boxes a').count();
+  assert.equal(graphNodes, 3);
+  await page.locator('.pipeline-step-picker [data-node="source"]').click();
+  assert.match(await page.locator('#pipeline-inspector').innerText(), /未計算/);
+  await page.locator('.pipeline-boxes a[data-node="step-1"]').click();
+  assert.equal((await state()).selected, 'step-1');
+  await page.locator('[data-workspace-section="pipeline.features"] > summary').click();
+  await page.locator('[data-analysis-field="features"][value="duration"]').check();
+  assert.equal(
+    await page.locator('[data-workspace-section="pipeline.features"]').evaluate((el) => el.open),
+    true,
+  );
+  await page.locator('[data-analysis-field="features"][value="duration"]').uncheck();
+  await page.locator('[data-workspace-section="pipeline.features"] > summary').click();
   await layout('pipeline:controls');
   const first = await run('step');
   assert.equal(first.state, 'paused');

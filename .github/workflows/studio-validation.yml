@@ -26,9 +26,6 @@ jobs:
         continue-on-error: true
         run: npm test
       - run: npm run check:imports
-      - run: npm run build
-      - name: Initial JavaScript budget and lazy boundaries
-        run: npm run check:bundle -- --output _release/bundle-report.json
       - name: Install isolated Playwright package
         run: npm install --prefix "${{ runner.temp }}/nico-browser" --ignore-scripts --no-audit --no-fund playwright@1.56.1
       - name: Install Japanese fonts for realistic layout and screenshots
@@ -36,6 +33,21 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y fonts-noto-cjk
           fc-match 'sans:lang=ja'
+      - name: Render public sharing card from the fixed brand layout
+        env:
+          NICO_PLAYWRIGHT_MODULE: ${{ runner.temp }}/nico-browser/node_modules/playwright/index.mjs
+          NICO_BROWSER_CHANNEL: chrome
+          NICO_SOCIAL_OUTPUT: _release/nico-shelf-v1.png
+        run: |
+          node scripts/render-social-card.mjs
+          if [ ! -f public/og/nico-shelf-v1.png ]; then
+            cp _release/nico-shelf-v1.png public/og/nico-shelf-v1.png
+          fi
+      - run: npm run build
+      - name: Initial JavaScript budget and lazy boundaries
+        run: npm run check:bundle -- --output _release/bundle-report.json
+      - name: Public OGP and X card raw HTTP checks
+        run: node scripts/check-social-preview.mjs
       - name: Old and Studio UI browser checks
         id: browser
         env:
@@ -46,12 +58,12 @@ jobs:
       - name: Source ZIPs
         if: always() && steps.browser.outcome == 'success'
         env:
-          NICO_STUDIO_BASE: 0bdb68bab013f1fae831ba5aba83a4282f1bb411
+          NICO_STUDIO_BASE: b8492ade93564bc18e52f6b0d5f55074dde4b31f
         run: python3 scripts/package-studio-release.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: nico-shelf-v0.36.0-stability
+          name: nico-shelf-v0.37.0-sharing-ui
           path: |
             browser-report/
             _release/
