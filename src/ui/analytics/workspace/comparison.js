@@ -4,6 +4,7 @@ import { ALL_METRICS, blockedDatasetFeatures } from '../../../app/analytics/data
 import { COMPARISON_MODELS, comparisonDefaults } from '../../../app/analytics/comparison/config.js';
 import { studioToolbar } from './home.js';
 import { historyCurrentControls } from './history.js';
+import { sectionStart } from '../components/disclosure.js';
 import { table } from '../components/html.js';
 const num = (v, d = 3) => (Number.isFinite(v) ? esc(v.toFixed(d)) : '—');
 const pct = (v) => (Number.isFinite(v) ? esc((100 * v).toFixed(1)) + '%' : '—');
@@ -175,6 +176,19 @@ function resultView(state) {
     body +=
       '<p class="analysis-warning">閾値を変更し、保存した評価スコアを再集計しました。再学習はしていません。この評価曲で選んだ閾値の最終精度は未検証です。</p>';
   body +=
+    '<p>まずバランス正解率・F1・ROC-AUCを確認できます。未完了や未定義の値は「—」です。</p>' +
+    table(
+      ['モデル', '状態 / 評価n', 'バランス正解率', 'F1', 'ROC-AUC'],
+      all.map((m) => [
+        esc(m.label),
+        esc(status(m)) + ' / ' + esc(m.metrics?.n ?? '—'),
+        pct(m.metrics?.balancedAccuracy),
+        num(m.metrics?.f1),
+        num(m.metrics?.auc),
+      ]),
+      'モデル評価の要点',
+    ) +
+    sectionStart(state, 'comparison.metrics', 'すべての評価指標を見る（適合率・再現率・APなど）') +
     '<p class="comparison-scrollhint">表は横にスクロールできます。</p>' +
     table(
       [
@@ -197,7 +211,7 @@ function resultView(state) {
       'モデル比較。未定義・適用外は—',
     );
   body +=
-    '<p>Average PrecisionはPR曲線の台形面積ではありません。LogLoss・Brier・校正表は推定確率を出すロジスティック回帰だけに表示します。SVMは判定値、決定木とRFは未校正の葉内割合です。生スコアの大きさをモデル間で比較しません。</p>';
+    '<p>Average PrecisionはPR曲線の台形面積ではありません。LogLoss・Brier・校正表は推定確率を出すロジスティック回帰だけに表示します。SVMは判定値、決定木とRFは未校正の葉内割合です。生スコアの大きさをモデル間で比較しません。</p></details>';
   body += r.models
     .filter((m) => m.status !== 'succeeded')
     .map(
@@ -210,12 +224,14 @@ function resultView(state) {
     )
     .join('');
   body +=
+    sectionStart(state, 'comparison.curves', 'ROC・PR曲線でモデルを比較する') +
     '<div class="comparison-charts">' +
     curve(all, 'roc', 'ROC曲線') +
     curve(all, 'pr', 'Precision–Recall曲線') +
-    '</div>';
+    '</div></details>';
   body +=
-    '<details class="analysis-help"><summary>分割ごとの平均とばらつき</summary><p>平均 ± 標本標準偏差です。分割は独立標本ではないため、信頼区間や有意差を示しません。ホールドアウト・日時分割の標準偏差は—です。</p>' +
+    sectionStart(state, 'comparison.folds', '分割ごとの平均とばらつき') +
+    '<p>平均 ± 標本標準偏差です。分割は独立標本ではないため、信頼区間や有意差を示しません。ホールドアウト・日時分割の標準偏差は—です。</p>' +
     table(
       ['モデル', 'バランス正解率', 'F1', 'ROC-AUC', '有効分割数'],
       all.map((m) => {
@@ -232,7 +248,9 @@ function resultView(state) {
     ) +
     '</details>';
   body +=
-    '<details class="analysis-help"><summary>判定の閾値を変更する（再学習せず探索）</summary><p>境界と同じ値を対象に含むかも保存します。各モデルの単位は異なります。</p><div class="comparison-grid">' +
+    sectionStart(state, 'comparison.thresholds', '判定の閾値を変更する（再学習せず探索）') +
+    (c.error ? '<p class="analysis-warning" role="alert">' + esc(c.error) + '</p>' : '') +
+    '<p>境界と同じ値を対象に含むかも保存します。各モデルの単位は異なります。</p><div class="comparison-grid">' +
     successful
       .map(
         (m) =>
@@ -243,7 +261,7 @@ function resultView(state) {
           '</legend><label class="control-label">閾値<input type="number" data-comparison-threshold="' +
           m.id +
           '" value="' +
-          esc(m.threshold.value) +
+          esc(c.thresholdDrafts?.[m.id] ?? m.threshold.value) +
           '" min="' +
           (m.scoreKind === 'margin' ? -1000000 : 0) +
           '" max="' +
@@ -263,7 +281,8 @@ function resultView(state) {
       .join('') +
     '</div></details>';
   body +=
-    '<details class="analysis-help"><summary>判定件数を確認する（混同行列）</summary>' +
+    sectionStart(state, 'comparison.confusion', '判定件数を確認する（混同行列）') +
+    '' +
     table(
       [
         'モデル',
@@ -282,7 +301,8 @@ function resultView(state) {
   const logistic = successful.find((m) => m.id === 'logistic');
   if (logistic)
     body +=
-      '<details class="analysis-help"><summary>ロジスティック回帰の校正図・表</summary><p>同じ評価曲を確率区間に分けた確認表で、確率の校正学習は行っていません。</p>' +
+      sectionStart(state, 'comparison.calibration', 'ロジスティック回帰の校正図・表') +
+      '<p>同じ評価曲を確率区間に分けた確認表で、確率の校正学習は行っていません。</p>' +
       calibrationFigure(logistic.probability.bins) +
       table(
         ['推定確率の区間', '件数', '平均推定確率', '実際の対象割合'],
@@ -296,7 +316,8 @@ function resultView(state) {
       ) +
       '</details>';
   body +=
-    '<details class="analysis-help"><summary>学習設定・前処理・分割IDを確認する</summary><p>補完中央値・カテゴリの語彙・変換/尺度は学習側だけで基準を決めています。全曲モデルは作っていません。</p><pre class="history-json">' +
+    sectionStart(state, 'comparison.provenance', '学習設定・前処理・分割IDを確認する') +
+    '<p>補完中央値・カテゴリの語彙・変換/尺度は学習側だけで基準を決めています。全曲モデルは作っていません。</p><pre class="history-json">' +
     esc(
       JSON.stringify(
         { plan: r.plan, models: r.models.map((m) => ({ id: m.id, foldResults: m.foldResults })) },
@@ -318,7 +339,11 @@ function resultView(state) {
   const pages = Math.max(1, Math.ceil(predictions.length / 20)),
     page = Math.min(c.page, pages - 1);
   body +=
-    '<h3>曲ごとの一致・不一致</h3>' +
+    sectionStart(
+      state,
+      'comparison.predictions',
+      '曲ごとの一致・不一致を見る（該当 ' + predictions.length + '曲）',
+    ) +
     select(
       '表示する評価曲',
       'data-comparison-field="filter"',
@@ -369,7 +394,7 @@ function resultView(state) {
     (page + 1) +
     '"' +
     (page >= pages - 1 ? ' disabled' : '') +
-    '>次の20曲</button><button class="btn subtle" data-comparison-action="csv">比較・分割・予測をCSV保存</button></div></section>';
+    '>次の20曲</button><button class="btn subtle" data-comparison-action="csv">比較・分割・予測をCSV保存</button></div></details></section>';
   return body + historyCurrentControls(state);
 }
 export function comparisonWorkspace(state, rows, hero) {
@@ -517,7 +542,8 @@ export function comparisonWorkspace(state, rows, hero) {
       : '') +
     '</div>';
   fields +=
-    '<details class="analysis-help"><summary>モデルごとの設定を変更する</summary><p>同じ対象・説明変数を使用します。標準の処理では、木/RFは元の数値、ロジスティック/SVMは件数の対数と学習側の標準化を使用します。データセットに明示した変換は先に適用します。重要度や全曲モデルは今回の比較では計算しません。</p><label class="check-field"><input type="checkbox" data-analysis-field="logCounts"' +
+    sectionStart(state, 'comparison.parameters', 'モデルごとの設定を変更する') +
+    '<p>同じ対象・説明変数を使用します。標準の処理では、木/RFは元の数値、ロジスティック/SVMは件数の対数と学習側の標準化を使用します。データセットに明示した変換は先に適用します。重要度や全曲モデルは今回の比較では計算しません。</p><label class="check-field"><input type="checkbox" data-analysis-field="logCounts"' +
     (a.logCounts ? ' checked' : '') +
     '>ロジスティック/SVMの件数を ln(1+件数) にする（手法標準の変換時）</label><div class="comparison-grid">' +
     input('ロジスティック：正則化', 'logisticLambda', a.logisticLambda, 0.0001, 100, 0.001) +
@@ -566,7 +592,9 @@ export function comparisonWorkspace(state, rows, hero) {
     ' class="comparison-form">' +
     fields +
     '</fieldset>' +
-    (c.error ? '<p class="analysis-warning" role="alert">' + esc(c.error) + '</p>' : '') +
+    (c.error && !c.result
+      ? '<p class="analysis-warning" role="alert">' + esc(c.error) + '</p>'
+      : '') +
     (state.analyticsStudio.replaySource
       ? '<p>保存した入力データを使って再実行しています。</p>'
       : '') +

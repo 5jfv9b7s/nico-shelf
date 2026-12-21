@@ -339,14 +339,18 @@ export function createPipelineController({
       return download('\uFEFF' + csv, 'nico-shelf-pipeline-step.csv', 'text/csv;charset=utf-8');
     }
     if (action === 'select') {
+      if (!p().definition.nodes.some((n) => n.id === button.dataset.node)) return;
       p().selected = button.dataset.node;
       p().inspection = null;
-      return render();
+      render();
+      root.querySelector?.('#pipeline-inspector-heading')?.focus?.({ preventScroll: true });
+      return;
     }
     invalidate();
     state.analyticsStudio.envelope = null;
     if (action === 'template') {
       p().definition = template(button.dataset.template);
+      p().selected = p().definition.nodes[1]?.id || 'source';
       p().checkpoint = null;
       p().envelope = null;
       p().stale = false;
@@ -494,6 +498,7 @@ export function createPipelineController({
           Object.assign(state.analysis, cfg.options);
           state.analyticsStudio.dataset = structuredClone(cfg.definition);
           p().definition = structuredClone(cfg.pipeline);
+          p().selected = p().definition.nodes[1]?.id || 'source';
           p().state = 'idle';
           p().busy = false;
           p().checkpoint = null;
@@ -510,6 +515,7 @@ export function createPipelineController({
         Object.assign(state.analysis, cp.configuration.options);
         state.analyticsStudio.dataset = structuredClone(cp.configuration.definition);
         p().definition = structuredClone(cp.configuration.pipeline);
+        p().selected = cp.completed.at(-1)?.nodeId || 'source';
         p().checkpoint = cp;
         p().inputOverride = cp.snapshot;
         p().state = 'paused';

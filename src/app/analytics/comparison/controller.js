@@ -13,6 +13,13 @@ export function createComparisonController({
   let worker = null,
     generation = 0;
   const c = () => state.analyticsStudio.comparison;
+  const thresholdInputs = new WeakMap();
+  function clearThresholdError() {
+    if (c().error) {
+      c().error = '';
+      render();
+    }
+  }
   function cancel() {
     generation++;
     worker?.terminate();
@@ -27,6 +34,7 @@ export function createComparisonController({
     state.analysis.busy = false;
     if (c()) {
       c().result = null;
+      delete c().thresholdDrafts;
       c().error = '';
       c().page = 0;
     }
@@ -38,6 +46,7 @@ export function createComparisonController({
       library = state.library,
       current = () => token === generation && owner === state.user?.id && library === state.library;
     c().busy = true;
+    delete c().thresholdDrafts;
     c().error = '';
     c().result = null;
     c().page = 0;
@@ -126,12 +135,26 @@ export function createComparisonController({
     if (input.dataset.comparisonThreshold || input.dataset.comparisonTie) {
       const id = input.dataset.comparisonThreshold || input.dataset.comparisonTie;
       if (!c().result || !Object.hasOwn(COMPARISON_MODELS, id)) return;
+      // Replacing a focused invalid input can emit its change event again before removal.
+      if (thresholdInputs.get(input) === input.value) return;
+      thresholdInputs.set(input, input.value);
       try {
         const config = structuredClone(c().result.options.comparison),
           t = config.thresholds[id];
+        const drafts = (c().thresholdDrafts ||= {});
         if (input.dataset.comparisonTie) t.tie = input.value;
-        else t.value = input.value.trim() === '' ? NaN : Number(input.value);
+        else drafts[id] = input.value;
+        for (const [model, raw] of Object.entries(drafts))
+          config.thresholds[model].value = raw.trim() === '' ? NaN : Number(raw);
         validateComparisonConfig(config);
+        const unchanged = Object.entries(config.thresholds).every(([model, value]) => {
+          const previous = c().result.options.comparison.thresholds[model];
+          return Object.is(value.value, previous.value) && value.tie === previous.tie;
+        });
+        if (unchanged) {
+          delete c().thresholdDrafts;
+          return clearThresholdError();
+        }
         const original = state.analyticsStudio.envelope,
           result = rescoreComparison(c().result, config),
           runId = 'rescore-' + crypto.randomUUID();
@@ -151,6 +174,7 @@ export function createComparisonController({
         validateEnvelope(envelope);
         c().result = result;
         c().config = config;
+        delete c().thresholdDrafts;
         c().error = '';
         state.analyticsStudio.envelope = envelope;
       } catch (e) {
@@ -159,11 +183,25 @@ export function createComparisonController({
       return render();
     }
     if (field === 'filter') {
+      if (c().filter === input.value) return;
       c().filter = input.value;
       c().page = 0;
       return render();
     }
     if (!['models', 'evaluation', 'folds', 'holdout', 'timePlaylist'].includes(field)) return;
+    if (field === 'models') {
+      if (
+        !Object.hasOwn(COMPARISON_MODELS, input.value) ||
+        c().config.models.includes(input.value) === input.checked
+      )
+        return;
+    } else if (
+      Object.is(
+        c().config[field],
+        ['folds', 'holdout'].includes(field) ? Number(input.value) : input.value,
+      )
+    )
+      return;
     reset();
     state.analysis.result = null;
     state.analyticsStudio.envelope = null;

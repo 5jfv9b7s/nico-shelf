@@ -12,6 +12,7 @@ import { ALL_METRICS } from '../../../app/analytics/datasets/derived.js';
 import { COMPARISON_MODELS } from '../../../app/analytics/comparison/config.js';
 import { studioToolbar } from './home.js';
 import { historyCurrentControls } from './history.js';
+import { sectionStart } from '../components/disclosure.js';
 import { table } from '../components/html.js';
 const statusLabel = (s) =>
   ({
@@ -26,7 +27,9 @@ const statusLabel = (s) =>
     loading: '読み込み中',
   })[s] || s;
 const action = (id, label, extra = '', disabled = false) =>
-  '<button type="button" class="btn subtle" data-pipeline-action="' +
+  '<button type="button" class="btn ' +
+  (id === 'run' ? 'primary' : 'subtle') +
+  '" data-pipeline-action="' +
   id +
   '" ' +
   extra +
@@ -123,7 +126,7 @@ function graph(definition, completed) {
       const pos = positions.get(n.id),
         a = completed.find((a) => a.nodeId === n.id);
       return (
-        '<a href="#pipeline-node-' +
+        '<a href="#pipeline-inspector" data-pipeline-action="select" data-node="' +
         esc(n.id) +
         '"><rect x="' +
         (pos.x - 106) +
@@ -150,7 +153,7 @@ function graph(definition, completed) {
   return (
     '<div class="pipeline-graph-wrap" tabindex="0" role="region" aria-label="接続図。左右キーで横スクロールできます"><svg class="pipeline-graph" viewBox="0 0 720 ' +
     (y + 15) +
-    '" role="img" aria-label="入力から下流への接続図。各ステップの設定は下のカードでも確認できます"><defs><marker id="pipeline-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z"/></marker></defs><g class="pipeline-edges">' +
+    '" role="img" aria-label="入力から下流への接続図。下のステップ選択ボタンでも設定を開けます"><defs><marker id="pipeline-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z"/></marker></defs><g class="pipeline-edges">' +
     edges +
     '</g><g class="pipeline-boxes">' +
     boxes +
@@ -320,46 +323,62 @@ function output(state) {
     html += discoveryOutput(a, titles, p.stale || p.busy);
   else if (EXPLORATION_METHODS.some((m) => m.id === a.kind))
     html += explorationOutput(a, titles, p.stale || p.busy);
-  else if (data.values)
-    html += table(
-      ['動画', ...data.keys],
-      data.ids
-        .slice(0, 20)
-        .map((id, i) => [
-          esc(titles.get(id) || id),
-          ...data.values[i].map((v) => esc(Number(v.toPrecision(6)))),
-        ]),
-      '数値成果物の先頭20曲。表は横にスクロールできます',
+  else {
+    html += sectionStart(
+      state,
+      'pipeline.rows.' + a.nodeId,
+      '曲ごとの値を見る（先頭20曲・全件CSVあり）',
     );
-  else if (data.records?.length) {
-    const keys = Object.keys(data.records[0])
-      .filter((k) => k !== 'id')
-      .slice(0, 6);
-    html += table(
-      ['動画', ...keys],
-      data.records
-        .slice(0, 20)
-        .map((row) => [
-          esc(titles.get(row.id) || row.id),
-          ...keys.map((k) => esc(typeof row[k] === 'object' ? JSON.stringify(row[k]) : row[k])),
-        ]),
-      '成果物の先頭20曲',
-    );
-  } else
-    html +=
-      '<p>' +
-      data.ids
-        .slice(0, 20)
-        .map(
-          (id) =>
-            '<a href="https://www.nicovideo.jp/watch/' +
-            esc(id) +
-            '" target="_blank" rel="noopener noreferrer">' +
-            esc(titles.get(id) || id) +
-            '</a>',
-        )
-        .join(' / ') +
-      '</p>';
+    if (data.values)
+      html += table(
+        ['動画', ...data.keys],
+        data.ids
+          .slice(0, 20)
+          .map((id, i) => [
+            esc(titles.get(id) || id),
+            ...data.values[i].map((v) => esc(Number(v.toPrecision(6)))),
+          ]),
+        '数値成果物の先頭20曲。表は横にスクロールできます',
+      );
+    else if (data.records?.length) {
+      const keys = Object.keys(data.records[0])
+        .filter((k) => k !== 'id')
+        .slice(0, 6);
+      html += table(
+        ['動画', ...keys],
+        data.records
+          .slice(0, 20)
+          .map((row) => [
+            esc(titles.get(row.id) || row.id),
+            ...keys.map((k) =>
+              esc(
+                typeof row[k] === 'object'
+                  ? JSON.stringify(row[k])
+                  : typeof row[k] === 'number' && Number.isFinite(row[k])
+                    ? Number(row[k].toPrecision(6))
+                    : row[k],
+              ),
+            ),
+          ]),
+        '成果物の先頭20曲',
+      );
+    } else
+      html +=
+        '<p>' +
+        data.ids
+          .slice(0, 20)
+          .map(
+            (id) =>
+              '<a href="https://www.nicovideo.jp/watch/' +
+              esc(id) +
+              '" target="_blank" rel="noopener noreferrer">' +
+              esc(titles.get(id) || id) +
+              '</a>',
+          )
+          .join(' / ') +
+        '</p>';
+    html += '</details>';
+  }
   if (a.kind === 'rules')
     html +=
       '<p>抽出したルール ' +
@@ -369,7 +388,8 @@ function output(state) {
     html +=
       '<p>学習側PCAを含む前処理と各foldのIDを記録しています。主モデルと同じ分割の参照モデルを比較しています。</p>';
   html +=
-    '<details class="analysis-help"><summary>変換器・設定・値を詳しく確認する</summary><pre class="history-json">' +
+    sectionStart(state, 'pipeline.artifact.' + a.nodeId, '変換器・設定・値を詳しく確認する') +
+    '<pre class="history-json">' +
     esc(JSON.stringify(a, null, 2).slice(0, 30000)) +
     '</pre><p>画面表示は先頭3万文字まで。全体はチェックポイントに含まれます。</p></details></section>';
   return html + explorationSelection(p, titles);
@@ -456,7 +476,9 @@ export function pipelineWorkspace(state, hero) {
     action('latest', '次は最新ライブラリを使う', '', p.busy) +
     '<button class="btn subtle" data-studio-action="dataset">対象・変数・前処理を編集</button>' +
     action('definition', 'パイプライン定義JSONを書き出す', '', p.busy) +
-    '</div><details class="analysis-help"><summary>共通の数値項目を変更する</summary><fieldset class="analysis-features"' +
+    '</div>' +
+    sectionStart(state, 'pipeline.features', '共通の数値項目を変更する') +
+    '<fieldset class="analysis-features"' +
     (p.busy ? ' disabled' : '') +
     '>' +
     Object.entries(ALL_METRICS)
@@ -519,8 +541,37 @@ export function pipelineWorkspace(state, hero) {
     '</div><p>一時停止では実行途中を破棄し、完了した単位だけから再開します。1ステップ60秒・最大12ステップ。時間は機種で変わります。計算枠と試行回数にも上限があり、無限に自動再試行しません。</p>';
   html += !error ? graph(definition, completed) : '';
   html += '</section>';
-  html += '<section class="panel"><h2>各ステップを編集する</h2><ol class="pipeline-node-list">';
-  for (const n of raw.nodes) {
+  const selected = raw.nodes.some((n) => n.id === p.selected) ? p.selected : raw.nodes[0]?.id;
+  html +=
+    '<section class="panel"><h2>ステップを選んで編集</h2><p>番号順に流れを確認し、設定や成果物を見たいステップを選んでください。</p><ol class="pipeline-step-picker" aria-label="編集するステップ">' +
+    raw.nodes
+      .map((n, i) => {
+        const done = completed.find((a) => a.nodeId === n.id);
+        return (
+          '<li>' +
+          action(
+            'select',
+            '<span>' +
+              (i + 1) +
+              '. ' +
+              esc(PIPELINE_KINDS[n.kind].label) +
+              '</span><small>' +
+              esc(n.id) +
+              ' / ' +
+              esc(done ? statusLabel(done.status) : '未計算') +
+              '</small>',
+            'data-node="' +
+              esc(n.id) +
+              '" aria-pressed="' +
+              (n.id === selected) +
+              '" aria-controls="pipeline-inspector"',
+          ) +
+          '</li>'
+        );
+      })
+      .join('') +
+    '</ol><div id="pipeline-inspector"><ol class="pipeline-node-list">';
+  for (const n of raw.nodes.filter((n) => n.id === selected)) {
     const a = completed.find((a) => a.nodeId === n.id),
       parents = raw.nodes.filter(
         (parent) =>
@@ -530,7 +581,7 @@ export function pipelineWorkspace(state, hero) {
     html +=
       '<li id="pipeline-node-' +
       esc(n.id) +
-      '"><h3>' +
+      '"><h3 id="pipeline-inspector-heading" tabindex="-1">' +
       esc(PIPELINE_KINDS[n.kind].label) +
       ' <small>' +
       esc(n.id) +
@@ -553,11 +604,15 @@ export function pipelineWorkspace(state, hero) {
     html +=
       params(n, raw, state) +
       '</fieldset><div class="analysis-actions">' +
-      action('select', '成果物を見る', 'data-node="' + esc(n.id) + '"', !a) +
+      (!a
+        ? '<p>このステップは未計算です。実行後、ここで成果物を確認できます。</p>'
+        : '<p>成果物は設定の下に表示しています。</p>') +
       (n.kind === 'source'
         ? ''
         : action('delete', 'このステップと下流を削除', 'data-node="' + esc(n.id) + '"', p.busy)) +
-      '</div><details class="analysis-help"><summary>このステップから次に追加する</summary><div class="analysis-actions">' +
+      '</div>' +
+      sectionStart(state, 'pipeline.add.' + n.id, 'このステップから次に追加する') +
+      '<div class="analysis-actions">' +
       Object.entries(PIPELINE_KINDS)
         .filter(
           ([kind, m]) =>
@@ -577,7 +632,7 @@ export function pipelineWorkspace(state, hero) {
         .join('') +
       '</div></details></li>';
   }
-  html += '</ol></section>' + emComparisons(definition, completed) + output(state);
+  html += '</ol></div></section>' + emComparisons(definition, completed) + output(state);
   html +=
     '<section class="panel"><h2>完了済みチェックポイントから再開</h2><p>チェックポイントは同じアプリ版・アルゴリズム版・入力・定義・成果物ハッシュを検査します。定義だけのJSONは現在のライブラリで新しく計算するための設定として読み込みます。元ファイルの所有者IDを保存先として使いません。読込だけでは端末へ保存しません。</p><label class="btn subtle pipeline-file">チェックポイント・定義JSONを選ぶ<input type="file" accept=".json,application/json" data-pipeline-import' +
     (p.busy ? ' disabled' : '') +

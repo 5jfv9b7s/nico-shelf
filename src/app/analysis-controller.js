@@ -1,3 +1,4 @@
+import { createWorkspaceDisclosures } from './analytics/core/disclosures.js';
 import { createPipelineController } from './analytics/pipeline/controller.js';
 import { normalizeLegacyOptions } from './analytics/compat/v027.js';
 import { createComparisonController } from './analytics/comparison/controller.js';
@@ -25,13 +26,18 @@ import { decisionNodeOpen } from '../ui/decision-tree-diagram.js';
 export function createAnalysisController({
   root,
   state,
-  render,
+  render: renderView,
   historyStoreOptions = {},
   createWorker = () =>
     new Worker(new URL('./analytics/worker.js', import.meta.url), {
       type: 'module',
     }),
 }) {
+  const disclosures = createWorkspaceDisclosures({ root, state });
+  const render = () => {
+    disclosures.capture();
+    renderView();
+  };
   let recommendationController = null;
   function withRecommendations(fn) {
     if (recommendationController) return fn(recommendationController);
@@ -234,6 +240,7 @@ export function createAnalysisController({
       state.analyticsStudio.job.state = 'cancelled';
   }
   function clear() {
+    disclosures.capture();
     // A native details toggle can still be queued when an input change renders.
     // Snapshot the visible state before removing that DOM, for this owner/library only.
     const bins = root.querySelector?.('#analysis-rule-bins');
@@ -377,6 +384,19 @@ export function createAnalysisController({
     render();
   }
   root.addEventListener('click', (event) => {
+    const link = event.target.closest('a[data-pipeline-action="select"]');
+    if (
+      link?.tagName?.toLowerCase() === 'a' &&
+      link.dataset.pipelineAction === 'select' &&
+      state.user
+    ) {
+      event.preventDefault();
+      synchronize();
+      pipelineController.handle(link);
+      root.querySelector('#pipeline-inspector-heading')?.focus();
+      root.querySelector('#pipeline-inspector')?.scrollIntoView({ block: 'start' });
+      return;
+    }
     const button = event.target.closest('button');
     if (!button || !state.user) return;
     if (button.dataset.recAction || button.dataset.studioAction === 'recommendation') {
@@ -692,6 +712,7 @@ export function createAnalysisController({
   root.addEventListener(
     'toggle',
     (event) => {
+      if (event.target.dataset?.workspaceSection) disclosures.toggle(event.target);
       if (state.user && event.target.dataset?.recSection)
         withRecommendations((c) => c.toggle(event.target));
       if (state.user && event.target.id === 'analysis-rule-bins') {

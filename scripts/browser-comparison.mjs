@@ -42,6 +42,14 @@ export async function checkComparison({ page, name, output, report, layout }) {
     runId: window.nicoBrowserCheck.state.analyticsStudio.envelope.runId,
     workers: window.nicoBrowserCheck.workerStarts.length,
   }));
+  assert.equal(
+    await page.locator('[data-workspace-section="comparison.metrics"]').evaluate((el) => el.open),
+    false,
+  );
+  const curves = page.locator('[data-workspace-section="comparison.curves"]');
+  await curves.locator('summary').click();
+  await layout('comparison:curves');
+  await curves.locator('summary').click();
   await page.locator('.comparison-result summary').filter({ hasText: '判定の閾値' }).click();
   await page.locator('[data-comparison-threshold="logistic"]').fill('1');
   await page.locator('[data-comparison-threshold="logistic"]').press('Tab');
@@ -60,8 +68,35 @@ export async function checkComparison({ page, name, output, report, layout }) {
     rescored.result.models[0].predictions.map((p) => p.score),
     result.models[0].predictions.map((p) => p.score),
   );
+  assert.equal(
+    await page
+      .locator('[data-workspace-section="comparison.thresholds"]')
+      .evaluate((el) => el.open),
+    true,
+  );
+  await page.locator('[data-comparison-threshold="logistic"]').fill('');
+  await page.locator('[data-comparison-threshold="logistic"]').press('Tab');
+  assert.ok(await page.locator('.comparison-workspace [role="alert"]').count());
+  const invalidRun = await page.evaluate(
+    () => window.nicoBrowserCheck.state.analyticsStudio.envelope.runId,
+  );
+  await page.locator('[data-comparison-threshold="logistic"]').fill('1');
+  await page.locator('[data-comparison-threshold="logistic"]').press('Tab');
+  assert.equal(await page.locator('.comparison-workspace [role="alert"]').count(), 0);
+  assert.equal(
+    await page.evaluate(() => window.nicoBrowserCheck.state.analyticsStudio.envelope.runId),
+    invalidRun,
+  );
+  await page.locator('[data-workspace-section="comparison.predictions"] > summary').click();
   await page.locator('[data-comparison-field="filter"]').selectOption('disagree');
+  assert.equal(
+    await page
+      .locator('[data-workspace-section="comparison.predictions"]')
+      .evaluate((el) => el.open),
+    true,
+  );
   await page.locator('[data-comparison-field="filter"]').selectOption('common-error');
+  await layout('comparison:predictions');
   const csvPromise = page.waitForEvent('download');
   await page.locator('[data-comparison-action="csv"]').click();
   const csvPath = resolve(output, name + '-comparison.csv');
@@ -149,7 +184,7 @@ export async function checkComparison({ page, name, output, report, layout }) {
   report.checks.push({
     viewport: name,
     check:
-      'Shared five-model evaluation, accessible ROC/PR, threshold-only rescoring without worker, prediction filters, CSV/JSON, account-bound history/replay, holdout, missing time, cancellation and library replacement',
+      'Shared five-model evaluation, accessible ROC/PR, threshold-only rescoring without worker, recoverable invalid threshold input, prediction filters, CSV/JSON, account-bound history/replay, holdout, missing time, cancellation and library replacement',
     passed: true,
   });
 }
