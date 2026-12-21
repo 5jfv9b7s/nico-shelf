@@ -34,6 +34,7 @@ export function createComparisonController({
     state.analysis.busy = false;
     if (c()) {
       c().result = null;
+      delete c().thresholdDrafts;
       c().error = '';
       c().page = 0;
     }
@@ -45,6 +46,7 @@ export function createComparisonController({
       library = state.library,
       current = () => token === generation && owner === state.user?.id && library === state.library;
     c().busy = true;
+    delete c().thresholdDrafts;
     c().error = '';
     c().result = null;
     c().page = 0;
@@ -139,15 +141,20 @@ export function createComparisonController({
       try {
         const config = structuredClone(c().result.options.comparison),
           t = config.thresholds[id];
-        if (input.dataset.comparisonTie) {
-          if (t.tie === input.value) return clearThresholdError();
-          t.tie = input.value;
-        } else {
-          const value = input.value.trim() === '' ? NaN : Number(input.value);
-          if (Object.is(t.value, value)) return clearThresholdError();
-          t.value = value;
-        }
+        const drafts = (c().thresholdDrafts ||= {});
+        if (input.dataset.comparisonTie) t.tie = input.value;
+        else drafts[id] = input.value;
+        for (const [model, raw] of Object.entries(drafts))
+          config.thresholds[model].value = raw.trim() === '' ? NaN : Number(raw);
         validateComparisonConfig(config);
+        const unchanged = Object.entries(config.thresholds).every(([model, value]) => {
+          const previous = c().result.options.comparison.thresholds[model];
+          return Object.is(value.value, previous.value) && value.tie === previous.tie;
+        });
+        if (unchanged) {
+          delete c().thresholdDrafts;
+          return clearThresholdError();
+        }
         const original = state.analyticsStudio.envelope,
           result = rescoreComparison(c().result, config),
           runId = 'rescore-' + crypto.randomUUID();
@@ -167,6 +174,7 @@ export function createComparisonController({
         validateEnvelope(envelope);
         c().result = result;
         c().config = config;
+        delete c().thresholdDrafts;
         c().error = '';
         state.analyticsStudio.envelope = envelope;
       } catch (e) {

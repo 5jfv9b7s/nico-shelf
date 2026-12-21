@@ -101,11 +101,13 @@ test('display preferences are absent from calculated packages; equal threshold/t
   controller.change(reentrantInput);
   assert.equal(renders, 2);
   assert.ok(c.error);
+  assert.equal(c.thresholdDrafts.logistic, '');
   assert.equal(state.analyticsStudio.envelope, rescored);
   reentrantInput = null;
   controller.change({ dataset: { comparisonThreshold: 'logistic' }, value: '1' });
   assert.equal(renders, 3);
   assert.equal(c.error, '');
+  assert.equal(c.thresholdDrafts, undefined);
   assert.equal(state.analyticsStudio.envelope, rescored);
 
   assert.deepEqual(

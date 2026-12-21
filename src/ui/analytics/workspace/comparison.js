@@ -249,6 +249,7 @@ function resultView(state) {
     '</details>';
   body +=
     sectionStart(state, 'comparison.thresholds', '判定の閾値を変更する（再学習せず探索）') +
+    (c.error ? '<p class="analysis-warning" role="alert">' + esc(c.error) + '</p>' : '') +
     '<p>境界と同じ値を対象に含むかも保存します。各モデルの単位は異なります。</p><div class="comparison-grid">' +
     successful
       .map(
@@ -260,7 +261,7 @@ function resultView(state) {
           '</legend><label class="control-label">閾値<input type="number" data-comparison-threshold="' +
           m.id +
           '" value="' +
-          esc(m.threshold.value) +
+          esc(c.thresholdDrafts?.[m.id] ?? m.threshold.value) +
           '" min="' +
           (m.scoreKind === 'margin' ? -1000000 : 0) +
           '" max="' +
@@ -591,7 +592,9 @@ export function comparisonWorkspace(state, rows, hero) {
     ' class="comparison-form">' +
     fields +
     '</fieldset>' +
-    (c.error ? '<p class="analysis-warning" role="alert">' + esc(c.error) + '</p>' : '') +
+    (c.error && !c.result
+      ? '<p class="analysis-warning" role="alert">' + esc(c.error) + '</p>'
+      : '') +
     (state.analyticsStudio.replaySource
       ? '<p>保存した入力データを使って再実行しています。</p>'
       : '') +
