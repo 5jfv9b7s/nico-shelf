@@ -4,3 +4,8 @@
   X-Frame-Options: DENY
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Content-Security-Policy: default-src 'self'; script-src 'self'; script-src-attr 'none'; worker-src 'self'; style-src 'self'; style-src-elem 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: https://nicovideo.jp https://*.nicovideo.jp https://nimg.jp https://*.nimg.jp; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'
+
+# Public versioned sharing images; HTML keeps the default revalidation policy.
+/og/*
+  ! Cache-Control
+  Cache-Control: public, max-age=604800, immutable

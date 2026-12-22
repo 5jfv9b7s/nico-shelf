@@ -3,7 +3,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
 const { chromium } = await import(process.env.NICO_PLAYWRIGHT_MODULE || 'playwright');
-const output = resolve(process.env.NICO_SOCIAL_OUTPUT || 'public/og/nico-shelf-v1.png');
+const output = resolve(process.env.NICO_SOCIAL_OUTPUT || 'public/og/nico-shelf-v2.png');
 const html = (await readFile('assets/brand/social-card.html', 'utf8')).replace(
   '__NICO_LOGO__',
   'data:image/png;base64,' + (await readFile('public/icons/nico-shelf-512.png')).toString('base64'),
