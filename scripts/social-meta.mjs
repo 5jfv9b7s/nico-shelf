@@ -2,7 +2,8 @@ export const SITE_TITLE = 'NICO SHELF — あなたの音楽の棚';
 export const SITE_DESCRIPTION =
   'ニコニコのマイリストを検索・整理・分析する、自分だけの音楽ライブラリ。';
 export const DEFAULT_SITE_URL = 'https://nico-shelf.shiokara-lab.workers.dev/';
-export const SOCIAL_IMAGE_PATH = '/og/nico-shelf-v1.png';
+export const SOCIAL_IMAGE_PATH = '/og/nico-shelf-v2.png';
+export const SHARE_PAGE_PATH = '/share';
 const start = '<!-- social-preview:start -->';
 const end = '<!-- social-preview:end -->';
 const escape = (value) =>
@@ -32,9 +33,11 @@ export function siteUrl(value = DEFAULT_SITE_URL) {
     );
   return url.origin + '/';
 }
-export function socialMetadata(value) {
-  const url = siteUrl(value),
-    image = new URL(SOCIAL_IMAGE_PATH, url).href;
+export function socialMetadata(value, pagePath = '/') {
+  if (!['/', SHARE_PAGE_PATH].includes(pagePath)) throw Error('Unsupported public sharing page');
+  const origin = siteUrl(value),
+    url = new URL(pagePath, origin).href,
+    image = new URL(SOCIAL_IMAGE_PATH, origin).href;
   const meta = (attribute, name, content) =>
     `<meta ${attribute}="${name}" content="${escape(content)}" />`;
   return [
@@ -65,7 +68,7 @@ export function socialMetadata(value) {
     end,
   ].join('\n');
 }
-export function renderSocialMetadata(html, value) {
+export function renderSocialMetadata(html, value, pagePath = '/') {
   if (
     html.split(start).length !== 2 ||
     html.split(end).length !== 2 ||
@@ -74,7 +77,7 @@ export function renderSocialMetadata(html, value) {
     throw Error('Expected one social-preview marker block');
   return (
     html.slice(0, html.indexOf(start)) +
-    socialMetadata(value) +
+    socialMetadata(value, pagePath) +
     html.slice(html.indexOf(end) + end.length)
   );
 }

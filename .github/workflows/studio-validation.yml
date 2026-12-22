@@ -37,18 +37,21 @@ jobs:
         env:
           NICO_PLAYWRIGHT_MODULE: ${{ runner.temp }}/nico-browser/node_modules/playwright/index.mjs
           NICO_BROWSER_CHANNEL: chrome
-          NICO_SOCIAL_OUTPUT: _release/nico-shelf-v1.png
+          NICO_SOCIAL_OUTPUT: _release/nico-shelf-v2.png
         run: |
           node scripts/render-social-card.mjs
           mkdir -p public/og
-          if [ ! -f public/og/nico-shelf-v1.png ]; then
-            cp _release/nico-shelf-v1.png public/og/nico-shelf-v1.png
+          if [ ! -f public/og/nico-shelf-v2.png ]; then
+            cp _release/nico-shelf-v2.png public/og/nico-shelf-v2.png
           fi
       - run: npm run build
       - name: Initial JavaScript budget and lazy boundaries
         run: npm run check:bundle -- --output _release/bundle-report.json
-      - name: Public OGP and X card raw HTTP checks
-        run: node scripts/check-social-preview.mjs
+      - name: Public OGP, share page and X card checks
+        env:
+          NICO_PLAYWRIGHT_MODULE: ${{ runner.temp }}/nico-browser/node_modules/playwright/index.mjs
+          NICO_BROWSER_CHANNEL: chrome
+        run: node scripts/check-social-preview.mjs --browser
       - name: Old and Studio UI browser checks
         id: browser
         env:
@@ -59,12 +62,12 @@ jobs:
       - name: Source ZIPs
         if: always() && steps.browser.outcome == 'success'
         env:
-          NICO_STUDIO_BASE: b8492ade93564bc18e52f6b0d5f55074dde4b31f
+          NICO_STUDIO_BASE: 63737b1a0aa1f4ec1fba0dbd587375b945b4c7a5
         run: python3 scripts/package-studio-release.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: nico-shelf-v0.37.0-sharing-ui
+          name: nico-shelf-v0.37.1-sharing
           path: |
             browser-report/
             _release/

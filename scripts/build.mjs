@@ -4,6 +4,7 @@ import {
   renderSocialMetadata,
   siteUrl,
   SOCIAL_IMAGE_PATH,
+  SHARE_PAGE_PATH,
   validateSocialImage,
 } from './social-meta.mjs';
 import { publicSettings, renderPublicPage } from './public-pages.mjs';
@@ -14,8 +15,13 @@ const configuredUrl = process.env.VITE_SUPABASE_URL || environment.VITE_SUPABASE
 const publicSite = siteUrl(process.env.VITE_SITE_URL || environment.VITE_SITE_URL);
 validateSocialImage(await readFile(new URL('../public' + SOCIAL_IMAGE_PATH, import.meta.url)));
 await build();
-const indexPath = new URL('../dist/index.html', import.meta.url);
-await writeFile(indexPath, renderSocialMetadata(await readFile(indexPath, 'utf8'), publicSite));
+for (const pagePath of ['/', SHARE_PAGE_PATH]) {
+  const path = new URL(
+    '../dist' + (pagePath === '/' ? '/index.html' : '/share.html'),
+    import.meta.url,
+  );
+  await writeFile(path, renderSocialMetadata(await readFile(path, 'utf8'), publicSite, pagePath));
+}
 
 // Match the project's actual Auth/Data API host, including custom Supabase domains.
 if (configuredUrl) {

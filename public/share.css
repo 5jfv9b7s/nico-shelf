@@ -1,0 +1,45 @@
+.share-page {
+  max-width: 860px;
+}
+.share-card {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 24px 0;
+  border: 1px solid #315265;
+  border-radius: 16px;
+}
+.share-open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 12px 24px;
+  border-radius: 10px;
+  background: #75dfd0;
+  color: #0c1526;
+  font-weight: 700;
+  text-decoration: none;
+}
+.share-open:hover {
+  background: #9ceee3;
+}
+.share-open:focus-visible {
+  outline: 3px solid #e4fbff;
+  outline-offset: 4px;
+}
+.share-page nav {
+  line-height: 2;
+}
+@media (max-width: 480px) {
+  .share-page {
+    margin: 0;
+    padding: 24px 18px;
+  }
+  .share-page h1 {
+    font-size: 28px;
+  }
+  .share-open {
+    display: flex;
+  }
+}

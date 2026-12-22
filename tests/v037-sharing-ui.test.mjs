@@ -163,7 +163,7 @@ test('static sharing block exists in head and uses only public generic metadata,
 test('canonical origin can change at build time, rejects private-route/query/credential values, and replaces one marker block', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const updated = renderSocialMetadata(html, 'https://cards.example/');
-  assert.ok(updated.includes('https://cards.example/og/nico-shelf-v1.png'));
+  assert.ok(updated.includes(new URL(SOCIAL_IMAGE_PATH, 'https://cards.example/').href));
   assert.ok(!updated.includes('https://nico-shelf.shiokara-lab.workers.dev'));
   assert.equal((updated.match(/property="og:title"/g) || []).length, 1);
   assert.equal(siteUrl('https://cards.example'), 'https://cards.example/');
